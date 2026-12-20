@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace CPEAcademy;
+
+public sealed class MainForm : Form
+{
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19;
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private readonly string _baseDir;
+    private readonly JudgeEngine _engine;
+    private readonly WebView2 _webView;
+    private readonly string _progressFile;
+
+    public MainForm(string baseDir)
+    {
+        _baseDir = baseDir;
+        _engine = new JudgeEngine(baseDir);
+
+        string dataRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CPEAcademy");
+        Directory.CreateDirectory(dataRoot);
+        _progressFile = Path.Combine(dataRoot, "progress.json");
+
+        Text = "Amber CPE Academy — 琥珀書房・C++ 演算法互動學院 v1.0.0";
+        Width = 1400;
+        Height = 880;
+        MinimumSize = new Size(1024, 660);
+        StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.FromArgb(24, 19, 16); // Amber Study Dark background (#181310)
+        ForeColor = Color.FromArgb(239, 228, 212);
+        try
+        {
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        }
+        catch { }
+
+        SetTitleBarTheme(isDark: true);
+
+        _webView = new WebView2
+        {
+            Dock = DockStyle.Fill,
+            DefaultBackgroundColor = Color.FromArgb(24, 19, 16)
+        };
+        Controls.Add(_webView);
+
+        Load += async (_, _) => await InitWebViewAsync();
+    }
+
+    private void SetTitleBarTheme(bool isDark)
+    {
+        try
+        {
+            int val = isDark ? 1 : 0;
+            if (DwmSetWindowAttribute(Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref val, sizeof(int)) != 0)
+            {
+                DwmSetWindowAttribute(Handle, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, ref val, sizeof(int));
+            }
+            BackColor = isDark ? Color.FromArgb(24, 19, 16) : Color.FromArgb(246, 239, 228);
+            if (_webView != null)
+            {
+                _webView.DefaultBackgroundColor = BackColor;
+            }
+        }
+        catch { }
+    }
+
+    private async Task InitWebViewAsync()
+    {
+        try
+        {
+            string userDataDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "CPEAcademy",
+                "WebView2");
+            Directory.CreateDirectory(userDataDir);
+
+            var env = await CoreWebView2Environment.CreateAsync(null, userDataDir);
+            await _webView.EnsureCoreWebView2Async(env);
+
+            var core = _webView.CoreWebView2;
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.AreDefaultContextMenusEnabled = true;
+
+            string staticDir = Path.Combine(_baseDir, "static");
+            core.SetVirtualHostNameToFolderMapping(
+                "academy.local",
+                staticDir,
+                CoreWebView2HostResourceAccessKind.Allow);
+
+            core.WebMessageReceived += OnWebMessageReceived;
+            _webView.Source = new Uri("https://academy.local/index.html");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"WebView2 初始化失敗：{ex.Message}\n\n請確認系統已安裝 Microsoft Edge WebView2 Runtime。",
+                "錯誤",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+    }
+
+    private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        long id = 0;
+        try
+        {
+            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("id", out var idEl)) id = idEl.GetInt64();
+            string action = root.GetProperty("action").GetString() ?? "";
+            JsonElement payload = root.TryGetProperty("payload", out var pEl) ? pEl.Clone() : default;
+
+            if (action == "set_theme")
+            {
+                string theme = payload.TryGetProperty("theme", out var th) ? (th.GetString() ?? "dark") : "dark";
+                SetTitleBarTheme(theme != "light");
+                _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, ok = true, data = new { theme } }));
+                return;
+            }
+
+            if (action == "curriculum")
+            {
+                string raw = _engine.GetCurriculumJson();
+                _webView.CoreWebView2.PostWebMessageAsJson($"{{\"id\":{id},\"ok\":true,\"data\":{raw}}}");
+                return;
+            }
+
+            object? result = await Task.Run<object?>(() => HandleAction(action, payload));
+            string responseJson = JsonSerializer.Serialize(new { id, ok = true, data = result });
+            _webView.CoreWebView2.PostWebMessageAsJson(responseJson);
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                _webView.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, ok = false, error = ex.Message }));
+            }
+            catch { }
+        }
+    }
+
+    private object? HandleAction(string action, JsonElement payload)
+    {
+        return action switch
+        {
+            "health" => _engine.GetHealth(),
+            "problems" => new { problems = _engine.GetProblems() },
+            "problem_detail" => _engine.GetProblemDetail(payload.GetProperty("id").GetString() ?? "")
+                ?? throw new InvalidOperationException("找不到題目"),
+            "submit" => _engine.Submit(
+                payload.GetProperty("problem_id").GetString() ?? "",
+                payload.TryGetProperty("language", out var l1) ? (l1.GetString() ?? "cpp_gpp") : "cpp_gpp",
+                payload.TryGetProperty("code", out var c1) ? (c1.GetString() ?? "") : ""),
+            "run" => _engine.RunCustom(
+                payload.TryGetProperty("language", out var l2) ? (l2.GetString() ?? "cpp_gpp") : "cpp_gpp",
+                payload.TryGetProperty("code", out var c2) ? (c2.GetString() ?? "") : "",
+                payload.TryGetProperty("stdin", out var s2) ? (s2.GetString() ?? "") : ""),
+            "judge_mini" => _engine.JudgeMini(
+                payload.TryGetProperty("language", out var l3) ? (l3.GetString() ?? "cpp_gpp") : "cpp_gpp",
+                payload.TryGetProperty("code", out var c3) ? (c3.GetString() ?? "") : "",
+                payload.TryGetProperty("cases", out var cs)
+                    ? (JsonSerializer.Deserialize<List<MiniCaseInput>>(cs.GetRawText()) ?? new List<MiniCaseInput>())
+                    : new List<MiniCaseInput>()),
+            "load_progress" => LoadProgress(),
+            "save_progress" => SaveProgress(payload),
+            _ => throw new InvalidOperationException($"未知的動作: {action}")
+        };
+    }
+
+    private object? LoadProgress()
+    {
+        if (!File.Exists(_progressFile)) return null;
+        try
+        {
+            string json = File.ReadAllText(_progressFile, Encoding.UTF8);
+            return JsonSerializer.Deserialize<JsonElement>(json);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private object SaveProgress(JsonElement payload)
+    {
+        if (payload.TryGetProperty("progress", out var prog))
+        {
+            File.WriteAllText(_progressFile, prog.GetRawText(), new UTF8Encoding(false));
+        }
+        return new { saved = true };
+    }
+}

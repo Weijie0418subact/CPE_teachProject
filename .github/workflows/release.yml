@@ -1,0 +1,94 @@
+name: Publish Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Ensure g++ is available for self-test
+        shell: pwsh
+        run: |
+          if (-not (Get-Command g++ -ErrorAction SilentlyContinue)) {
+            $candidates = @('C:\msys64\ucrt64\bin', 'C:\msys64\mingw64\bin')
+            foreach ($c in $candidates) {
+              if (Test-Path (Join-Path $c 'g++.exe')) {
+                "$c" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+                $env:PATH = "$c;$env:PATH"
+                break
+              }
+            }
+          }
+          g++ --version | Select-Object -First 1
+
+      - name: Publish CPEAcademy.exe and package zip
+        shell: pwsh
+        run: |
+          ./scripts/package_release.ps1
+
+      - name: Run CPEAcademy.exe --self-test from extracted zip
+        shell: pwsh
+        run: |
+          $testDir = Join-Path $env:RUNNER_TEMP 'cpe_verify'
+          if (Test-Path $testDir) { Remove-Item $testDir -Recurse -Force }
+          Expand-Archive -Path 'releases/CPEAcademy-Windows-x64.zip' -DestinationPath $testDir -Force
+          $exe = Join-Path $testDir 'CPEAcademy\CPEAcademy.exe'
+          $wd = Join-Path $testDir 'CPEAcademy'
+          $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -WorkingDirectory $wd -Wait -PassThru -RedirectStandardOutput 'selftest.out.txt' -RedirectStandardError 'selftest.err.txt'
+          Get-Content 'selftest.out.txt'
+          if (Test-Path 'selftest.err.txt') { Get-Content 'selftest.err.txt' }
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+
+      - name: Determine release tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
+            "tag=${{ github.event.inputs.tag }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          } else {
+            "tag=${{ github.ref_name }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          }
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Amber CPE Academy ${{ steps.meta.outputs.tag }}
+          body: |
+            ## Amber CPE Academy（琥珀書房・CPE C++ 演算法互動學院）${{ steps.meta.outputs.tag }}
+
+            結合 **CodingPass 實作教學**、**多鄰國闖關體驗**、**simpleCPPExamJudge 離線評測核心** 與 **Amber Study 深淺琥珀書房主題**，循序帶你從 C++ 基礎語法、STL 函式庫一路學會 **貪婪演算法、折半枚舉、Dijkstra 圖論最短路徑、四元樹分治、0/1 背包動態規劃與組合排容原理**，並完整實戰 CPE26F & CPE26D 精選 **14 題（70 組測資）**！
+
+            ### 下載與啟動（Windows x64）
+            1. 下載 `CPEAcademy-Windows-x64.zip` 並完整解壓縮（保留 `CPEAcademy.exe`、`static/`、`data/` 在同一資料夾）。
+            2. 雙擊 **`CPEAcademy.exe`** 即可啟動桌面版視窗！
+            3. 環境需求：Windows 10/11（內建 WebView2）、[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) 與本機 C++ 編譯器（MSYS2 `g++` 或 Visual Studio `MSVC cl.exe`）。
+
+            ### 核心亮點
+            - 8 大單元 × 29 個關卡（15 堂互動微課程 + 15 個即時 C++ 微實作 + 14 題 Boss CPE 實戰題）
+            - 11 套可互動演算法視覺化實驗室（Play / Step / Reset / 自訂輸入）
+            - 支援 AC / PE（格式錯誤診斷）/ WA / CE / RE / TLE 精準評測
+            - 內建 Amber Study 深色／淺色琥珀書房雙主題、XP/等級/連擊/每日目標、錯題複習本與考前 10 秒防坑檢核表
+          files: |
+            releases/CPEAcademy-Windows-x64.zip
+            publish_win/CPEAcademy.exe

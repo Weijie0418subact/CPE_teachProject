@@ -98,7 +98,7 @@ window.CodeEditor = (() => {
       const count = val.split("\n").length;
       const lines = [];
       for (let i = 1; i <= count; i++) lines.push(i);
-      gutter.textContent = lines.join("\n");
+      gutter.textContent = lines.join("\n") + "\n";
       pre.scrollTop = ta.scrollTop;
       pre.scrollLeft = ta.scrollLeft;
       gutter.scrollTop = ta.scrollTop;

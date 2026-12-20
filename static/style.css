@@ -600,8 +600,8 @@ code, pre, .mono {
   max-width: 680px;
   transition: transform 0.14s ease;
 }
-.path-node-wrap.offset-left { padding-left: 26px; }
-.path-node-wrap.offset-right { padding-left: 96px; }
+.path-node-wrap.offset-left { padding-left: clamp(0px, 2.5vw, 26px); }
+.path-node-wrap.offset-right { padding-left: clamp(0px, 7vw, 88px); }
 
 .node-circle {
   width: 58px;
@@ -636,6 +636,7 @@ code, pre, .mono {
 }
 .node-card {
   flex: 1;
+  min-width: 0;
   background: var(--card);
   border: 1px solid var(--card-border);
   border-radius: 14px;
@@ -956,19 +957,22 @@ code, pre, .mono {
   overflow: hidden;
   font-family: "Cascadia Code", "JetBrains Mono", "Consolas", monospace;
   font-size: 13.5px;
-  line-height: 1.6;
+  line-height: 22px;
 }
 .editor-gutter {
-  width: 46px;
-  padding: 12px 8px 12px 0;
+  min-width: 48px;
+  width: auto;
+  flex-shrink: 0;
+  padding: 12px 10px 44px 8px;
   text-align: right;
   color: var(--fg-dim);
   background: color-mix(in srgb, var(--editor-bg) 82%, var(--sidebar));
   border-right: 1px solid var(--border);
   user-select: none;
   overflow: hidden;
-  font-size: 12.5px;
-  line-height: 1.6;
+  white-space: pre;
+  font-size: inherit;
+  line-height: 22px;
 }
 .editor-stage {
   position: relative;
@@ -985,7 +989,7 @@ code, pre, .mono {
   border: 0;
   outline: none;
   font: inherit;
-  line-height: 1.6;
+  line-height: 22px;
   tab-size: 4;
   white-space: pre;
   overflow: auto;
@@ -1323,6 +1327,8 @@ code, pre, .mono {
   border-radius: 14px;
   padding: 14px 16px;
   margin: 14px 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 .viz-controls {
   display: flex;
@@ -1333,8 +1339,13 @@ code, pre, .mono {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
 }
+.viz-controls .text-input {
+  max-width: 100%;
+}
 .viz-stage {
-  min-height: 150px;
+  min-height: 96px;
+  max-width: 100%;
+  padding: 6px 4px;
   overflow-x: auto;
 }
 .viz-caption {
@@ -1345,6 +1356,25 @@ code, pre, .mono {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 12px;
+  word-break: break-word;
+}
+.judge-console .viz-box {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.judge-console .viz-controls {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  gap: 6px;
+}
+.judge-console .viz-stage {
+  min-height: 70px;
+  padding: 4px 2px;
+}
+.judge-console .quad-canvas {
+  width: 112px;
+  height: 112px;
 }
 .viz-chip-row {
   display: flex;
@@ -1361,14 +1391,14 @@ code, pre, .mono {
   text-align: center;
   font-family: "Cascadia Code", "Consolas", monospace;
   font-size: 12.5px;
-  transition: all 0.16s ease;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 .viz-cell.active {
   border-color: var(--primary);
   background: var(--primary-soft);
   color: var(--primary);
   font-weight: 700;
-  transform: scale(1.06);
+  box-shadow: 0 0 0 2px var(--primary-soft);
 }
 .viz-cell.ok {
   border-color: var(--success);
@@ -1525,6 +1555,7 @@ code, pre, .mono {
 }
 
 .quad-canvas {
+  max-width: 100%;
   border: 1px solid var(--card-border-strong);
   border-radius: 8px;
   background: #100d0a;
@@ -1536,10 +1567,11 @@ html[data-theme="light"] .quad-canvas {
 
 .stack-cols {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: flex-end;
-  min-height: 120px;
-  padding: 8px;
+  min-height: 100px;
+  padding: 8px 4px;
 }
 .stack-col {
   display: flex;
@@ -1575,6 +1607,47 @@ html[data-theme="light"] .quad-canvas {
 .svg-graph {
   width: 100%;
   max-width: 680px;
-  height: 220px;
+  height: auto;
   display: block;
+}
+
+/* Memory comparison boxes for Unit 0 pass-by-ref visualizer */
+.mem-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.mem-panel {
+  background: var(--card);
+  border: 1px solid var(--card-border-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.mem-panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+.mem-slot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--bg);
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 12.5px;
+}
+.mem-slot.changed {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 700;
+}
+.mem-slot.alias {
+  border-color: var(--primary);
+  background: var(--primary-soft);
 }

@@ -36,7 +36,7 @@ public sealed class MainForm : Form
         Directory.CreateDirectory(dataRoot);
         _progressFile = Path.Combine(dataRoot, "progress.json");
 
-        Text = "Amber CPE Academy — 琥珀書房・C++ 演算法互動學院 v1.0.0";
+        Text = "Amber CPE Academy — 琥珀書房・C++ 演算法互動學院 v1.1.0";
         Width = 1400;
         Height = 880;
         MinimumSize = new Size(1024, 660);

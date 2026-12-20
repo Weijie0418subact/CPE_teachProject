@@ -52,9 +52,9 @@ internal static class Program
             {
                 int units = doc.RootElement.GetProperty("units").GetArrayLength();
                 Console.WriteLine($"Curriculum loaded: {units} units");
-                if (units != 8)
+                if (units != 9)
                 {
-                    Console.Error.WriteLine($"Expected 8 units, got {units}");
+                    Console.Error.WriteLine($"Expected 9 units, got {units}");
                     return 1;
                 }
             }

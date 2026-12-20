@@ -1,6 +1,533 @@
-// Progressive 8-Unit Duolingo / CodingPass Curriculum (28 nodes: 14 interactive lessons + 14 Boss CPE challenges).
+// Progressive 9-Unit Duolingo / CodingPass Curriculum (34 nodes: 20 interactive lessons + 14 Boss CPE challenges).
 
 export const UNITS = [
+  {
+    id: "unit0",
+    index: 0,
+    title: "C++ 初學者銜接預備營",
+    subtitle: "專為只會 for / while / if 的初學者設計：從型別、陣列字串、函式傳參考一路銜接到 vector / sort / struct",
+    badge: "STAGE 0・零基礎銜接",
+    nodes: [
+      {
+        id: "u0_l1",
+        type: "lesson",
+        title: "0.1 程式骨架、型別與 cin/cout 輸出入",
+        subtitle: "從 hello world 到不溢位的 long long 與除法陷阱",
+        xp: 40,
+        est_min: 6,
+        visualizer: "cppTypesViz",
+        steps: [
+          {
+            type: "concept",
+            title: "看懂競賽程式骨架與型別溢位",
+            body:
+              "會寫 `if`、`for`、`while` 就已經跨出最大一步了！在進入 CPE 之前，先確認三個基礎觀念：\n" +
+              "1. **`int` 最多只能存約 `2.14 × 10^9`**：只要兩數相乘可能破十億（例如 `100000 * 100000`），請改用 **`long long`**。\n" +
+              "2. **整數除法會無條件捨去小數**：`5 / 2` 是 `2`，要寫 `(double)5 / 2` 才是 `2.5`！\n" +
+              "3. **`cin >> a >> b`** 會自動跳過空白與換行；`cout` 換行優先用 `\"\\n\"`。",
+            visualizer: "cppTypesViz",
+            code_example:
+`#include <iostream>
+using namespace std;
+
+int main() {
+    long long a, b;
+    cin >> a >> b;
+    cout << a + b << " " << a * b << "\\n";
+    return 0;
+}`,
+            key_points: [
+              "int 範圍約 ±2.14×10^9；long long 範圍約 ±9.22×10^18。",
+              "兩顆整數相除 int/int 永遠得到整數，求平均時要轉型為 (double)sum / n。",
+              "main() 結尾寫 return 0; 代表程式正常結束。"
+            ]
+          },
+          {
+            type: "quiz",
+            prompt: "假設 `int a = 5, b = 2;`，執行 `cout << a / b;` 會印出什麼？",
+            options: ["2.5", "2", "3", "編譯錯誤"],
+            answer: 1,
+            explanation: "兩個 int 相除是「整數除法」，會直接捨去小數部分得到 2！若要小數結果請寫 (double)a / b。"
+          },
+          {
+            type: "fill_blank",
+            prompt: "補齊可安全計算大整數 `a × b`（a, b 可達 10^9）的程式片段：",
+            template: "#include <{{0}}>\nusing namespace std;\nint main() {\n    {{1}} a, b;\n    cin >> a >> b;\n    cout << a * b << {{2}};\n    return 0;\n}",
+            blanks: ["iostream", "long long", "\"\\n\""],
+            choices: ["iostream", "vector", "long long", "int", "\"\\n\"", "char"]
+          },
+          {
+            type: "trace",
+            prompt: "在 C++ 中，`int x = 100000; cout << x * x;` 為什麼可能印出負數或奇怪的數字？",
+            code:
+`int x = 100000;
+cout << x * x << "\\n";`,
+            options: [
+              "cout 不能印出偶數",
+              "100000 × 100000 = 10^10 超過 32 位元 int 上限，發生整數溢位",
+              "需要引入 <cmath>",
+              "x 沒有加 const"
+            ],
+            answer: 1,
+            explanation: "int 上限約 2.14×10^9，而 10^10 遠超上限會溢位！把 x 改宣告為 long long 即可安全得到 10000000000。"
+          },
+          {
+            type: "mini_code",
+            title: "微實作：大整數相加與相乘",
+            prompt: "讀入兩個整數 `a` 與 `b`（`|a|, |b| ≤ 10^9`），輸出兩行：第一行為 `a + b`，第二行為 `a * b`（注意避免 `int` 溢位！）。",
+            starter_code:
+`#include <iostream>
+using namespace std;
+
+int main() {
+    // TODO: 宣告能容納大整數乘積的型別，讀入 a, b 並輸出和與積
+    return 0;
+}
+`,
+            reference_code:
+`#include <iostream>
+using namespace std;
+
+int main() {
+    long long a, b;
+    cin >> a >> b;
+    cout << a + b << "\\n";
+    cout << a * b << "\\n";
+    return 0;
+}
+`,
+            testcases: [
+              { input: "3 4\n", output: "7\n12\n" },
+              { input: "100000 100000\n", output: "200000\n10000000000\n" },
+              { input: "-1000000000 1000000000\n", output: "0\n-1000000000000000000\n" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "u0_l2",
+        type: "lesson",
+        title: "0.2 一維陣列、string 字串與 ASCII 索引",
+        subtitle: "徹底搞懂 0-based 編號與 c - 'a' 的小魔法",
+        xp: 45,
+        est_min: 7,
+        visualizer: "arrayIndexViz",
+        steps: [
+          {
+            type: "concept",
+            title: "為什麼 C++ 陣列與字串都從 0 開始數？",
+            body:
+              "若宣告長度為 `n` 的陣列或讀取字串 `s`，合法的索引範圍是 **`0` 到 `n - 1`**（不是 `1` 到 `n`！）。\n" +
+              "點擊下方任意字元，親自觀察 `s[i]` 的 **ASCII 編碼**，以及如何用 **`c - 'a'`** 把 `'a'..'z'` 轉成 `0..25`！",
+            visualizer: "arrayIndexViz",
+            code_example:
+`string s;
+cin >> s;
+for (int i = 0; i < (int)s.size(); i++) {
+    if (s[i] >= 'a' && s[i] <= 'z') {
+        int idx = s[i] - 'a'; // 'a'->0, 'b'->1, ..., 'z'->25
+        cout << idx << " ";
+    }
+}`,
+            key_points: [
+              "長度為 5 的陣列 a[5]，合法索引是 a[0], a[1], a[2], a[3], a[4]（存取 a[5] 會越界！）。",
+              "s.size() 取得字串長度；s[i] 取得第 i 個字元。",
+              "字元轉整數：'c' - 'a' = 2；'7' - '0' = 7。"
+            ]
+          },
+          {
+            type: "quiz",
+            prompt: "字串 `string s = \"code\";`，請問 `s[1]` 與 `s[3]` 分別是什麼？",
+            options: ["'c' 與 'd'", "'o' 與 'e'", "'c' 與 'e'", "'o' 與 'd'"],
+            answer: 1,
+            explanation: "C++ 字串從 0 開始索引：s[0]='c', s[1]='o', s[2]='d', s[3]='e'！"
+          },
+          {
+            type: "fill_blank",
+            prompt: "補齊迴圈遍歷整個字串 `s` 並把小寫字母轉成 `0~25` 索引的寫法：",
+            template: "for (int i = {{0}}; i < {{1}}; i++) {\n    int idx = {{2}};\n    cnt[idx]++;\n}",
+            blanks: ["0", "(int)s.size()", "s[i] - 'a'"],
+            choices: ["0", "1", "(int)s.size()", "s.length", "s[i] - 'a'", "s[i] - '0'"]
+          },
+          {
+            type: "mini_code",
+            title: "微實作：陣列總和與最大值",
+            prompt: "讀入整數 `n`（`1 ≤ n ≤ 100`），接著讀入 `n` 個整數（可能全為負數！），輸出「總和」與「最大值」（以單一空白分隔）。",
+            starter_code:
+`#include <iostream>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    int a[105];
+    // TODO: 讀入 n 個整數，小心全為負數時 maxVal 初值別設成 0！
+    return 0;
+}
+`,
+            reference_code:
+`#include <iostream>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    int a[105];
+    long long sum = 0;
+    for (int i = 0; i < n; i++) {
+        cin >> a[i];
+        sum += a[i];
+    }
+    int maxVal = a[0];
+    for (int i = 1; i < n; i++) {
+        if (a[i] > maxVal) maxVal = a[i];
+    }
+    cout << sum << " " << maxVal << "\\n";
+    return 0;
+}
+`,
+            testcases: [
+              { input: "5\n3 9 2 7 4\n", output: "25 9\n" },
+              { input: "3\n-10 -5 -20\n", output: "-35 -5\n" },
+              { input: "1\n42\n", output: "42 42\n" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "u0_l3",
+        type: "lesson",
+        title: "0.3 函式、傳值 vs 傳參考 (&) 與二維網格",
+        subtitle: "把重複邏輯封裝起來，並親眼看懂 & 的威力",
+        xp: 50,
+        est_min: 7,
+        visualizer: "passByRefViz",
+        steps: [
+          {
+            type: "concept",
+            title: "函式傳值 (int x) vs 傳參考 (int& x)",
+            body:
+              "寫演算法題時（例如後面 `CPE26D6` 四元樹的 `int& idx`），如果分不清傳值與傳參考，會非常容易卡關！\n" +
+              "點擊播放下方動畫，觀察**加了 `&` 的參數**為什麼能直接修改呼叫端的變數本體！",
+            visualizer: "passByRefViz",
+            code_example:
+`void swapTwo(int& a, int& b) {
+    int tmp = a;
+    a = b;
+    b = tmp;
+}
+// 二維網格走訪模板（行 r = 0..R-1，列 c = 0..C-1）
+for (int r = 0; r < R; r++) {
+    for (int c = 0; c < C; c++) {
+        cout << grid[r][c];
+    }
+    cout << "\\n";
+}`,
+            key_points: [
+              "參數沒加 &（傳值）：函式收到的是「影本」，改了不會影響原本變數。",
+              "參數有加 &（傳參考）：函式拿到的是「本尊的別名」，改了外面也跟著變，且不浪費複製大型 vector 的時間！"
+            ]
+          },
+          {
+            type: "quiz",
+            prompt: "以下哪一個函式宣告能真正把 `main()` 中的 `x` 值加 1？",
+            options: [
+              "void inc(int x) { x++; }",
+              "void inc(int& x) { x++; }",
+              "void inc(const int x) { x++; }",
+              "int inc(int x) { x++; return 0; }"
+            ],
+            answer: 1,
+            explanation: "加上 & 的傳參考參數 int& x 直接綁定呼叫端的變數 x，因此 x++ 會真正改變 main() 裡的 x！"
+          },
+          {
+            type: "parsons",
+            prompt: "排列出正確的雙層迴圈，用來計算 `R × C` 二維陣列 `grid` 所有數字的總和：",
+            lines: [
+              "int total = 0;",
+              "for (int r = 0; r < R; r++) {",
+              "    for (int c = 0; c < C; c++) {",
+              "        total += grid[r][c];",
+              "    }",
+              "}"
+            ]
+          },
+          {
+            type: "mini_code",
+            title: "微實作：撰寫傳參考交換函式 swapTwo",
+            prompt: "請完成 `void swapTwo(int& a, int& b)` 函式，讓程式讀入 `x, y` 後呼叫 `swapTwo(x, y)`，能正確交換並輸出 `x y`。",
+            starter_code:
+`#include <iostream>
+using namespace std;
+
+void swapTwo(int& a, int& b) {
+    // TODO: 交換 a 與 b 的值
+}
+
+int main() {
+    int x, y;
+    cin >> x >> y;
+    swapTwo(x, y);
+    cout << x << " " << y << "\\n";
+    return 0;
+}
+`,
+            reference_code:
+`#include <iostream>
+using namespace std;
+
+void swapTwo(int& a, int& b) {
+    int tmp = a;
+    a = b;
+    b = tmp;
+}
+
+int main() {
+    int x, y;
+    cin >> x >> y;
+    swapTwo(x, y);
+    cout << x << " " << y << "\\n";
+    return 0;
+}
+`,
+            testcases: [
+              { input: "3 7\n", output: "7 3\n" },
+              { input: "-5 12\n", output: "12 -5\n" },
+              { input: "100 100\n", output: "100 100\n" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "u0_l4",
+        type: "lesson",
+        title: "0.4 現代 C++：vector、sort 與 struct 封裝",
+        subtitle: "告別寫死陣列長度，解鎖 CPE 必備三大神兵",
+        xp: 50,
+        est_min: 7,
+        steps: [
+          {
+            type: "concept",
+            title: "學會這三招，你就正式踏進競程世界！",
+            body:
+              "比起固定長度的 `int a[100]`，CPE 更推薦使用標準函式庫工具：\n" +
+              "1. **`vector<int> v;`**（`#include <vector>`）：自動長大的動態陣列，用 `v.push_back(x)` 加元素、`v.size()` 查長度。\n" +
+              "2. **`sort(v.begin(), v.end());`**（`#include <algorithm>`）：一行完成 `O(N log N)` 遞增排序！\n" +
+              "3. **`struct`**：把相關資料打包成一個物件（例如學生的姓名與分數、烏龜的重量與負重上限）。",
+            code_example:
+`#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct Item {
+    int w, s;
+};
+
+int main() {
+    vector<int> v;
+    v.push_back(30);
+    v.push_back(10);
+    v.push_back(20);
+    sort(v.begin(), v.end()); // 變成 10, 20, 30
+    for (int i = 0; i < (int)v.size(); i++) {
+        cout << v[i] << (i + 1 == (int)v.size() ? "\\n" : " ");
+    }
+}`,
+            key_points: [
+              "sort 需要引入 <algorithm>；vector 需要引入 <vector>。",
+              "若要由大到小排序，可寫 sort(v.rbegin(), v.rend()); 或搭配自訂 operator<。"
+            ]
+          },
+          {
+            type: "quiz",
+            prompt: "想使用 `sort(v.begin(), v.end());` 排序一個 `vector<int> v`，必須引入哪個標頭檔？",
+            options: ["<iostream>", "<vector>", "<algorithm>", "<string>"],
+            answer: 2,
+            explanation: "std::sort、std::min、std::max 與 std::lower_bound 都定義在 <algorithm> 標頭檔中！"
+          },
+          {
+            type: "fill_blank",
+            prompt: "補齊將讀入的 `x` 加入 `vector<int> v` 並遞增排序的程式碼：",
+            template: "vector<int> v;\nfor (int i = 0; i < n; i++) {\n    int x; cin >> x;\n    v.{{0}}(x);\n}\n{{1}}(v.begin(), v.end());",
+            blanks: ["push_back", "sort"],
+            choices: ["push_back", "push", "sort", "reverse", "pop_back"]
+          },
+          {
+            type: "mini_code",
+            title: "微實作：動態陣列排序輸出",
+            prompt: "讀入 `n`（`1 ≤ n ≤ 1000`）與 `n` 個整數，使用 `vector<int>` 與 `sort` 由小到大輸出（以單一空白分隔，行尾無多餘空白）。",
+            starter_code:
+`#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> v(n);
+    // TODO: 讀入、排序並輸出（注意行尾不可有多餘空白！）
+    return 0;
+}
+`,
+            reference_code:
+`#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> v(n);
+    for (int i = 0; i < n; i++) {
+        cin >> v[i];
+    }
+    sort(v.begin(), v.end());
+    for (int i = 0; i < n; i++) {
+        cout << v[i] << (i + 1 == n ? "\\n" : " ");
+    }
+    return 0;
+}
+`,
+            testcases: [
+              { input: "5\n42 7 19 3 10\n", output: "3 7 10 19 42\n" },
+              { input: "4\n-1 -5 0 2\n", output: "-5 -1 0 2\n" },
+              { input: "1\n99\n", output: "99\n" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "u0_l5",
+        type: "lesson",
+        title: "0.5 銜接總複習：串成完整解題流程",
+        subtitle: "把 for / while / if、函式與陣列組合起來，準備前進第一章！",
+        xp: 60,
+        est_min: 7,
+        steps: [
+          {
+            type: "concept",
+            title: "每一道 CPE 題目的通用解題四步驟",
+            body:
+              "不管題目看起來多長、多嚇人，程式結構永遠離不開這四步：\n" +
+              "1. **讀入測資**（看清楚是 `T` 筆、遇到 `0` 結束、還是讀到 EOF）\n" +
+              "2. **儲存資料**（用 `int` / `long long` / `string` / `vector` / `struct`）\n" +
+              "3. **邏輯處理**（迴圈 `for/while` + 判斷 `if` + 演算法）\n" +
+              "4. **精準輸出**（檢查空白、小數點、換行與大小寫，避開 PE！）",
+            code_example:
+`int t;
+cin >> t;
+for (int tc = 1; tc <= t; tc++) {
+    int n;
+    cin >> n;
+    int pass = 0;
+    double sum = 0;
+    for (int i = 0; i < n; i++) {
+        int score; cin >> score;
+        sum += score;
+        if (score >= 60) pass++;
+    }
+    cout << "Case " << tc << ": " << fixed << setprecision(1)
+         << (sum / n) << " " << pass << "\\n";
+}`,
+            key_points: [
+              "把 sum 宣告成 double（或轉型 (double)sum / n），才不會變成整數除法！",
+              "完成這堂課後，你就具備學習 Unit 1 ~ Unit 8 全部 CPE 題目的完整基礎了！"
+            ]
+          },
+          {
+            type: "quiz",
+            prompt: "承上，若 `n` 固定為 3，分數為 `60, 70, 50`，程式輸出應該是？",
+            options: [
+              "Case 1: 60 2",
+              "Case 1: 60.0 2",
+              "Case 1: 60.0 3",
+              "Case 1: 60.00 2"
+            ],
+            answer: 1,
+            explanation: "fixed << setprecision(1) 會固定輸出小數點後 1 位 (60.0)，及格 (>=60) 的有 60 與 70 共 2 人。"
+          },
+          {
+            type: "trace",
+            prompt: "以下程式想統計及格（≥ 60）人數，哪一行藏著初學者最常犯的 bug？",
+            code:
+`int pass;
+for (int i = 0; i < n; i++) {
+    int s;
+    cin >> s;
+    if (s >= 60) pass++;
+}
+cout << pass << "\\n";`,
+            options: [
+              "cin >> s; 不能寫在迴圈裡",
+              "int pass; 沒有初始化為 0（區域變數初始值是垃圾值！）",
+              "s >= 60 應該寫成 s > 60",
+              "cout 應該放在迴圈裡面"
+            ],
+            answer: 1,
+            explanation: "區域變數 int pass; 不會自動歸零，裡面是記憶體殘留的隨機值！務必寫 int pass = 0;。"
+          },
+          {
+            type: "mini_code",
+            title: "銜接畢業考：多筆測資成績統計",
+            prompt: "讀入測資筆數 `T`。每筆測資給 `n` 與 `n` 個整數成績（0~100），輸出 `Case X: 平均 及格人數`（平均四捨五入至小數點後 1 位，及格標準為 `≥ 60`）。",
+            starter_code:
+`#include <iostream>
+#include <iomanip>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(NULL);
+
+    int t;
+    cin >> t;
+    for (int tc = 1; tc <= t; tc++) {
+        // TODO: 計算平均（小數後 1 位）與 >= 60 的人數，記得變數初始化為 0！
+    }
+    return 0;
+}
+`,
+            reference_code:
+`#include <iostream>
+#include <iomanip>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(NULL);
+
+    int t;
+    cin >> t;
+    for (int tc = 1; tc <= t; tc++) {
+        int n;
+        cin >> n;
+        double sum = 0;
+        int pass = 0;
+        for (int i = 0; i < n; i++) {
+            int score;
+            cin >> score;
+            sum += score;
+            if (score >= 60) pass++;
+        }
+        cout << "Case " << tc << ": "
+             << fixed << setprecision(1) << (sum / n)
+             << " " << pass << "\\n";
+    }
+    return 0;
+}
+`,
+            testcases: [
+              { input: "2\n3\n60 70 50\n4\n100 80 40 59\n", output: "Case 1: 60.0 2\nCase 2: 69.8 2\n" },
+              { input: "1\n2\n0 0\n", output: "Case 1: 0.0 0\n" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   {
     id: "unit1",
     index: 1,

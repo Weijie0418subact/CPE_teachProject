@@ -1,6 +1,9 @@
-// 11 Interactive Step-by-Step Algorithm Visualizers for Amber CPE Academy.
+// 14 Interactive Step-by-Step Algorithm Visualizers for Amber CPE Academy.
 window.Visualizers = (() => {
   const META = [
+    { key: "cppTypesViz", title: "int / long long 溢位與除法", tag: "Unit 0.1" },
+    { key: "arrayIndexViz", title: "陣列 0-based 索引與 ASCII", tag: "Unit 0.2" },
+    { key: "passByRefViz", title: "函式傳值 vs 傳參考 (&)", tag: "Unit 0.3" },
     { key: "f91RecursionViz", title: "f91 巢狀遞迴與記憶化", tag: "CPE26F1" },
     { key: "queueCardsViz", title: "std::queue 丟撲克牌", tag: "CPE26F3" },
     { key: "minesweeperGridViz", title: "八方向 dr/dc 踩地雷", tag: "CPE26D2" },
@@ -580,10 +583,10 @@ window.Visualizers = (() => {
   // 8. Dijkstra Graph Visualizer (PDF Map #1)
   function dijkstraGraphViz(container) {
     const nodes = [
-      { id: 0, name: "mirpur12", fee: 5, x: 90, y: 110 },
-      { id: 1, name: "farmgate", fee: 8, x: 320, y: 50 },
-      { id: 2, name: "newmarket", fee: 5, x: 320, y: 170 },
-      { id: 3, name: "gulistan", fee: 10, x: 560, y: 110 }
+      { id: 0, name: "mirpur12", fee: 5, x: 85, y: 118 },
+      { id: 1, name: "farmgate", fee: 8, x: 350, y: 50 },
+      { id: 2, name: "newmarket", fee: 5, x: 350, y: 186 },
+      { id: 3, name: "gulistan", fee: 10, x: 615, y: 118 }
     ];
     const edges = [
       { u: 0, v: 1, d: 12 },
@@ -644,7 +647,7 @@ window.Visualizers = (() => {
           const onPath = pathEdges.has(`${e.u}-${e.v}`);
           const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
           return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${onPath ? "var(--success)" : "var(--border-strong)"}" stroke-width="${onPath ? 4 : 2}"/>
-            <rect x="${mx - 28}" y="${my - 11}" width="56" height="20" rx="6" fill="var(--card)" stroke="var(--card-border)"/>
+            <rect x="${mx - 38}" y="${my - 12}" width="76" height="22" rx="6" fill="var(--card)" stroke="var(--card-border)"/>
             <text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="11" fill="var(--fg-muted)">${e.d}km (${e.d * 2})</text>`;
         }).join("");
         const svgNodes = nodes.map((nd) => {
@@ -654,12 +657,12 @@ window.Visualizers = (() => {
           const fill = active ? "var(--primary-soft)" : inPath ? "var(--success-soft)" : "var(--card)";
           const dv = st.dist[nd.id] === Infinity ? "∞" : st.dist[nd.id];
           return `<g>
-            <rect x="${nd.x - 54}" y="${nd.y - 26}" width="108" height="52" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+            <rect x="${nd.x - 66}" y="${nd.y - 28}" width="132" height="56" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
             <text x="${nd.x}" y="${nd.y - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)">${nd.name}</text>
-            <text x="${nd.x}" y="${nd.y + 10}" text-anchor="middle" font-size="11" fill="var(--fg-dim)">站費 ${nd.fee}｜dist=${dv}</text>
+            <text x="${nd.x}" y="${nd.y + 12}" text-anchor="middle" font-size="11" fill="var(--fg-dim)">站費 ${nd.fee}｜dist=${dv}</text>
           </g>`;
         }).join("");
-        stage.innerHTML = `<svg class="svg-graph" viewBox="0 0 650 220">${svgEdges}${svgNodes}</svg>`;
+        stage.innerHTML = `<svg class="svg-graph" viewBox="0 0 700 235">${svgEdges}${svgNodes}</svg>`;
         caption.textContent = st.msg;
       }
     });
@@ -860,7 +863,162 @@ window.Visualizers = (() => {
     return { destroy: () => {} };
   }
 
+  // U0.1: int vs long long overflow & integer vs floating-point division sandbox
+  function cppTypesViz(container) {
+    container.innerHTML = "";
+    const box = el("div", "viz-box");
+    const ctrl = el("div", "viz-controls");
+    ctrl.innerHTML = `
+      <label class="mono">a = <input id="tvA" type="number" class="text-input" value="100000" style="width:110px"/></label>
+      <label class="mono">b = <input id="tvB" type="number" class="text-input" value="100000" style="width:110px"/></label>
+      <button class="btn btn-sm btn-ghost" id="tvPresetOv">溢位範例</button>
+      <button class="btn btn-sm btn-ghost" id="tvPresetDiv">除法範例 (5, 2)</button>`;
+    const stage = el("div", "viz-stage");
+    const caption = el("div", "viz-caption");
+    box.append(ctrl, stage, caption);
+    container.appendChild(box);
+
+    function toInt32(big) {
+      return Number(BigInt.asIntN(32, big));
+    }
+
+    function update() {
+      const aNum = parseInt(ctrl.querySelector("#tvA").value || "0", 10);
+      const bNum = parseInt(ctrl.querySelector("#tvB").value || "0", 10);
+      const aBig = BigInt(aNum);
+      const bBig = BigInt(bNum);
+      const exactProd = aBig * bBig;
+      const int32Prod = toInt32(exactProd);
+      const overflow = exactProd !== BigInt(int32Prod);
+      const intDiv = bNum === 0 ? "ERR (除以 0)" : String(Math.trunc(aNum / bNum));
+      const dblDiv = bNum === 0 ? "ERR (除以 0)" : (aNum / bNum).toFixed(4);
+
+      stage.innerHTML = `
+        <div class="mem-grid">
+          <div class="mem-panel">
+            <div class="mem-panel-title">乘法：int vs long long</div>
+            <div class="mem-slot ${overflow ? "mine" : "ok"}" style="border-color:${overflow ? "var(--error)" : "var(--success)"};background:${overflow ? "var(--error-soft)" : "var(--success-soft)"}">
+              <span>int (32-bit)</span><span>${int32Prod}${overflow ? " 溢位!" : ""}</span>
+            </div>
+            <div class="mem-slot changed">
+              <span>long long (64-bit)</span><span>${exactProd.toString()}</span>
+            </div>
+          </div>
+          <div class="mem-panel">
+            <div class="mem-panel-title">除法：整數除法 vs 浮點除法</div>
+            <div class="mem-slot">
+              <span>a / b (int)</span><span>${intDiv}</span>
+            </div>
+            <div class="mem-slot alias">
+              <span>(double)a / b</span><span>${dblDiv}</span>
+            </div>
+          </div>
+        </div>`;
+
+      caption.textContent = overflow
+        ? `警告！${aNum} × ${bNum} 超過 32 位元 int 上限 (2,147,483,647)，會溢位變成 ${int32Prod}！請改用 long long。`
+        : `目前結果仍在 int 安全範圍內；但若題目數字可能 ≥ 10^5 相乘或 ≥ 10^9 相加，一律宣告 long long 最保險。`;
+    }
+
+    ctrl.querySelector("#tvPresetOv").onclick = () => {
+      ctrl.querySelector("#tvA").value = "100000";
+      ctrl.querySelector("#tvB").value = "100000";
+      update();
+    };
+    ctrl.querySelector("#tvPresetDiv").onclick = () => {
+      ctrl.querySelector("#tvA").value = "5";
+      ctrl.querySelector("#tvB").value = "2";
+      update();
+    };
+    ctrl.querySelector("#tvA").addEventListener("input", update);
+    ctrl.querySelector("#tvB").addEventListener("input", update);
+    update();
+    return { destroy: () => {} };
+  }
+
+  // U0.2: 0-based string/array index & ASCII c - 'a' explorer
+  function arrayIndexViz(container) {
+    container.innerHTML = "";
+    const box = el("div", "viz-box");
+    const ctrl = el("div", "viz-controls");
+    ctrl.innerHTML = `<label class="mono">字串 s = <input id="aiStr" class="text-input" value="amber" maxlength="14" style="width:160px"/></label><span class="pill">點擊任一格子查看索引與 ASCII</span>`;
+    const stage = el("div", "viz-stage");
+    const caption = el("div", "viz-caption");
+    box.append(ctrl, stage, caption);
+    container.appendChild(box);
+
+    let sel = 0;
+    function render() {
+      const raw = (ctrl.querySelector("#aiStr").value || "amber").slice(0, 14);
+      if (sel >= raw.length) sel = Math.max(0, raw.length - 1);
+      stage.innerHTML = "";
+      const row = el("div", "viz-chip-row");
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        const cell = el("div", "viz-cell" + (i === sel ? " active" : ""));
+        cell.style.cursor = "pointer";
+        cell.innerHTML = `<div style="font-size:10px;opacity:.65">s[${i}]</div><div><strong>'${ch}'</strong></div><div style="font-size:10px;opacity:.65">${ch.charCodeAt(0)}</div>`;
+        cell.onclick = () => { sel = i; render(); };
+        row.appendChild(cell);
+      }
+      stage.appendChild(row);
+      if (raw.length === 0) {
+        caption.textContent = "字串長度 s.size() = 0（空字串）。";
+        return;
+      }
+      const ch = raw[sel];
+      const code = ch.charCodeAt(0);
+      let extra = "";
+      if (ch >= "a" && ch <= "z") extra = `小寫字母：'${ch}' - 'a' = ${code - 97}（可直接當 cnt[0..25] 索引！）`;
+      else if (ch >= "A" && ch <= "Z") extra = `大寫字母：'${ch}' - 'A' = ${code - 65}（可直接當 cnt[0..25] 索引！）`;
+      else if (ch >= "0" && ch <= "9") extra = `數字字元：'${ch}' - '0' = ${code - 48}（轉成真正的整數值！）`;
+      else extra = `非英數字元（ASCII = ${code}），做陣列索引前務必先用 if 檢查範圍！`;
+      caption.textContent = `s.size() = ${raw.length}（合法索引 0 ~ ${raw.length - 1}）｜目前選取 s[${sel}] = '${ch}'，ASCII = ${code}｜${extra}`;
+    }
+    ctrl.querySelector("#aiStr").addEventListener("input", render);
+    render();
+    return { destroy: () => {} };
+  }
+
+  // U0.3: Pass-by-value (int x) vs Pass-by-reference (int& x) memory comparison
+  function passByRefViz(container) {
+    return makePlayer(container, {
+      controlsHtml: `<span class="pill">比較 addOne(int x) vs addOneRef(int&amp; x)</span>`,
+      buildSteps: () => [
+        { valA: 10, valX: null, valB: 10, refLinked: false, changedB: false, msg: "初始狀態：main() 中宣告了 a = 10（左邊）與 b = 10（右邊）。" },
+        { valA: 10, valX: 10, valB: 10, refLinked: true, changedB: false, msg: "呼叫函式：左邊「傳值」複製出一份新的 x = 10；右邊「傳參考 int& r」直接綁定 b 本人（共用同一個記憶體位址）！" },
+        { valA: 10, valX: 11, valB: 11, refLinked: true, changedB: true, msg: "函式內執行 +1：左邊改的是影本 x（變成 11），a 紋絲不動仍是 10；右邊改的是 r 就是改 b 本人（b 變成 11）！" },
+        { valA: 10, valX: null, valB: 11, refLinked: false, changedB: true, msg: "函式結束：x 被銷毀，所以 a 還是 10；但 b 永久變成 11！這就是四元樹 int& idx 與 swap(int& a, int& b) 能生效的秘密！" }
+      ],
+      renderStep: (st, stage, caption) => {
+        stage.innerHTML = `
+          <div class="mem-grid">
+            <div class="mem-panel">
+              <div class="mem-panel-title">傳值 Pass by Value：void addOne(int x)</div>
+              <div class="mem-slot"><span>main::a</span><span>${st.valA}</span></div>
+              <div class="mem-slot" style="opacity:${st.valX === null ? 0.35 : 1}">
+                <span>函式複本 x</span><span>${st.valX === null ? "（不存在）" : st.valX}</span>
+              </div>
+            </div>
+            <div class="mem-panel">
+              <div class="mem-panel-title">傳參考 Pass by Reference：void addOneRef(int&amp; r)</div>
+              <div class="mem-slot ${st.changedB ? "changed" : st.refLinked ? "alias" : ""}">
+                <span>main::b ${st.refLinked ? "（與 r 同位址）" : ""}</span><span>${st.valB}</span>
+              </div>
+              <div class="mem-slot ${st.refLinked ? "alias" : ""}" style="opacity:${st.refLinked ? 1 : 0.35}">
+                <span>別名 r → b</span><span>${st.refLinked ? `${st.valB} (共用)` : "（已解除）"}</span>
+              </div>
+            </div>
+          </div>`;
+        caption.textContent = st.msg;
+      }
+    });
+  }
+
   const MAP = {
+    cppTypesViz,
+    arrayIndexViz,
+    passByRefViz,
     f91RecursionViz,
     queueCardsViz,
     minesweeperGridViz,

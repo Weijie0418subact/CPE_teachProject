@@ -25,10 +25,10 @@
   let activeLabKey = "f91RecursionViz";
 
   const VIEW_META = {
-    path: ["循序學習路徑", "從基礎 I/O 到 0/1 背包 DP 與組合排容，一步一步點亮琥珀書房"],
+    path: ["循序學習路徑", "從第 0 章初學者銜接到 0/1 背包 DP 與組合排容，一步一步點亮琥珀書房"],
     lesson: ["互動微課程", "概念圖解 → 快問快答 → 語法填空 → 程式重排 → 即時 C++ 實作"],
     judge: ["14 題實戰評測（CPE26F & CPE26D）", "雙編譯器離線 Online Judge：精準區分 AC / PE / WA / CE / RE / TLE"],
-    lab: ["演算法互動實驗室", "11 套視覺化教具自由操作，一步一步看懂每一個資料結構與轉移式"],
+    lab: ["演算法互動實驗室", "14 套視覺化教具自由操作，一步一步看懂型別、記憶體與演算法"],
     cheatsheet: ["語法速查與考前 10 秒防坑手冊", "濃縮 38 頁講義的 STL 工具、四大讀取模式與 14 題一行心法"],
     mistakes: ["錯題複習本", "自動收錄練習與評測中的失誤，考前重點複習零遺漏"]
   };
@@ -140,7 +140,7 @@
         <div class="hero-banner">
           <div>
             <h2>歡迎回到琥珀書房</h2>
-            <p>從零建立 C++ 競賽起手式，循序闖過 8 大單元與 14 題 CPE 實戰魔王題！</p>
+            <p>專為初學者打造的 9 大單元（含第 0 章基礎銜接），循序闖過 14 題 CPE 實戰魔王題！</p>
           </div>
           <div class="hero-stats">
             <div class="hero-stat"><strong>${completedCount}/${totalNodes}</strong><span>關卡進度</span></div>

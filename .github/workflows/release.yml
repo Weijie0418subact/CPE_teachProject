@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.1.0'
 
 permissions:
   contents: write
@@ -84,9 +84,14 @@ jobs:
             2. 雙擊 **`CPEAcademy.exe`** 即可啟動桌面版視窗！
             3. 環境需求：Windows 10/11（內建 WebView2）、[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) 與本機 C++ 編譯器（MSYS2 `g++` 或 Visual Studio `MSVC cl.exe`）。
 
+            ### v1.1.0 更新亮點
+            - **修正程式碼編輯器行號問題**：修正行號欄（`.editor-gutter`）換行摺疊導致顯示成 `1 2 3` 的問題，鎖定行高 `22px` 完美對齊。
+            - **修正圖形與視覺化超出邊界**：移除 `.viz-cell.active` 縮放溢位裁切、加入 `judge-console` 緊湊排版、響應式 Dijkstra SVG 與堆疊自動換行。
+            - **新增第 0 章（Unit 0）初學者銜接預備營**：專為只會 `for / while / if` 的初學者設計 5 堂銜接課（型別溢位、陣列字串 ASCII、函式傳值 vs 傳參考、`vector/sort/struct`、完整解題流程）與 3 套全新互動教具！
+
             ### 核心亮點
-            - 8 大單元 × 29 個關卡（15 堂互動微課程 + 15 個即時 C++ 微實作 + 14 題 Boss CPE 實戰題）
-            - 11 套可互動演算法視覺化實驗室（Play / Step / Reset / 自訂輸入）
+            - 9 大單元（Unit 0 ~ Unit 8）× 34 個關卡（20 堂互動微課程 + 20 個即時 C++ 微實作 + 14 題 Boss CPE 實戰題）
+            - 14 套可互動演算法視覺化實驗室（Play / Step / Reset / 自訂輸入）
             - 支援 AC / PE（格式錯誤診斷）/ WA / CE / RE / TLE 精準評測
             - 內建 Amber Study 深色／淺色琥珀書房雙主題、XP/等級/連擊/每日目標、錯題複習本與考前 10 秒防坑檢核表
           files: |

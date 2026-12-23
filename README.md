@@ -62,16 +62,35 @@ flowchart LR
 
 ---
 
-## 下載與安裝（Windows x64）
+## 下載與安裝（Windows x64 / macOS Universal）
 
-請前往 [**GitHub Releases**](https://github.com/Weijie0418subact/CPE_teachProject/releases/latest) 下載 **`CPEAcademy-Windows-x64.zip`**：
+請前往 [**GitHub Releases**](https://github.com/Weijie0418subact/CPE_teachProject/releases/latest) 下載對應系統版本：
 
-1. 完整解壓縮壓縮檔（確保 `CPEAcademy.exe`、`static/` 與 `data/` 位於同一資料夾）。
+### Windows x64
+1. 下載 **`CPEAcademy-Windows-x64.zip`** 並完整解壓縮（確保 `CPEAcademy.exe`、`static/` 與 `data/` 位於同一資料夾）。
 2. **雙擊 `CPEAcademy.exe`** 即可啟動！
-3. **系統需求**：
-   - Windows 10 / 11（內建 Microsoft Edge WebView2 Runtime）
-   - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-   - 至少一種本機 C++ 編譯器：MSYS2 / MinGW-w64 (`g++`) 或 Visual Studio (`MSVC cl.exe`)
+3. **系統需求**：Windows 10 / 11（內建 Microsoft Edge WebView2 Runtime）、[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) 與本機 C++ 編譯器（MSYS2 `g++` 或 Visual Studio `MSVC cl.exe`）。
+
+### macOS (Universal: Apple Silicon & Intel)
+1. 若尚未安裝 C++ 編譯器，請先於終端機執行一次：
+   ```bash
+   xcode-select --install
+   ```
+2. 下載 **`CPEAcademy-macOS.zip`** 解壓縮後雙擊 **`CPEAcademy.app`**！
+3. 若首次開啟出現「無法打開」或「無法驗證開發者」（Gatekeeper 隔離屬性），請在解壓資料夾執行：
+   ```bash
+   xattr -cr CPEAcademy.app start_mac.command
+   ```
+   （或直接雙擊 `start_mac.command` 以瀏覽器模式啟動。）
+
+---
+
+## Windows → Mac 紀錄與程式碼遷移教學
+
+1. **在 Windows 版更新至 `v1.2.0`**（舊的 `progress.json` 與編輯器內打過的 C++ 程式碼會自動保留！）。
+2. 點擊左下角 **「📦 備份／遷移紀錄」→「⬇ 匯出 .json 備份檔」**，會將 **XP、等級、連續天數、已完成課程、已 AC 題目、錯題本與每一題打過的程式碼** 完整匯出。
+3. 將 `.json` 檔透過雲端硬碟 / AirDrop / USB 傳到 Mac。
+4. 在 Mac 版點擊左下角 **「📦 備份／遷移紀錄」**，選擇該 `.json` 檔（建議選 **「合併還原」**）即可無縫接續！
 
 ---
 

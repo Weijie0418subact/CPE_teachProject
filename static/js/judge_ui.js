@@ -16,6 +16,10 @@ window.JudgeUI = (() => {
   let callbacks = {};
 
   function getSavedCode(id, fallback) {
+    if (callbacks.getSavedCode) {
+      const fromProg = callbacks.getSavedCode(id);
+      if (typeof fromProg === "string") return fromProg;
+    }
     try {
       const s = localStorage.getItem(`cpe_code_${id}`);
       return s !== null ? s : fallback;
@@ -25,6 +29,7 @@ window.JudgeUI = (() => {
   }
   function saveCode(id, code) {
     try { localStorage.setItem(`cpe_code_${id}`, code); } catch {}
+    if (callbacks.onSaveCode) callbacks.onSaveCode(id, code);
   }
 
   function renderLayout() {
@@ -125,7 +130,18 @@ window.JudgeUI = (() => {
     if (!rootEl || !health) return;
     const sel = rootEl.querySelector("#jLangSelect");
     if (!sel) return;
-    if (!health.gpp_available && health.msvc_available) {
+    const opts = [];
+    if (health.clang_available) opts.push(`<option value="cpp_clang">C++17 (Clang++)</option>`);
+    if (health.gpp_available) opts.push(`<option value="cpp_gpp">C++17 (g++)</option>`);
+    if (health.msvc_available) opts.push(`<option value="cpp_msvc">C++17 (MSVC cl.exe)</option>`);
+    if (!opts.length) {
+      opts.push(`<option value="cpp_clang">C++17 (Clang++)</option>`);
+      opts.push(`<option value="cpp_gpp">C++17 (g++)</option>`);
+    }
+    sel.innerHTML = opts.join("");
+    if (window.Bridge.defaultLanguage && [...sel.options].some((o) => o.value === window.Bridge.defaultLanguage)) {
+      sel.value = window.Bridge.defaultLanguage;
+    } else if (!health.gpp_available && health.msvc_available) {
       sel.value = "cpp_msvc";
     }
   }
@@ -426,14 +442,16 @@ window.JudgeUI = (() => {
     renderConsole();
   }
 
-  async function mount(container, { problemList, healthInfo, onAc, onFail, getSolvedSet }) {
+  async function mount(container, { problemList, healthInfo, onAc, onFail, getSolvedSet, getSavedCode: gsc, onSaveCode: osc }) {
     rootEl = container;
     problems = problemList;
     health = healthInfo;
-    callbacks = { onAc, onFail, getSolvedSet };
+    callbacks = { onAc, onFail, getSolvedSet, getSavedCode: gsc, onSaveCode: osc };
     if (!initialized) {
       renderLayout();
       initialized = true;
+    } else {
+      applyHealth();
     }
     renderProblemList();
     if (!currentId && problems.length > 0) {
@@ -441,9 +459,15 @@ window.JudgeUI = (() => {
     }
   }
 
+  function reloadCurrentEditor() {
+    if (initialized && currentDetail && !showingRef) {
+      editor.setValue(getSavedCode(currentDetail.id, currentDetail.starter_code));
+    }
+  }
+
   async function openProblem(id) {
     if (initialized) await selectProblem(id);
   }
 
-  return { mount, openProblem, renderProblemList };
+  return { mount, openProblem, renderProblemList, reloadCurrentEditor };
 })();

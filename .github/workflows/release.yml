@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.1.0'
+        default: 'v1.2.0'
 
 permissions:
   contents: write
@@ -43,31 +43,188 @@ jobs:
 
       - name: Publish CPEAcademy.exe and package zip
         shell: pwsh
-        run: |
-          ./scripts/package_release.ps1
+        run: ./scripts/package_release.ps1
 
       - name: Run CPEAcademy.exe --self-test from extracted zip
         shell: pwsh
+        timeout-minutes: 5
         run: |
           $testDir = Join-Path $env:RUNNER_TEMP 'cpe_verify'
           if (Test-Path $testDir) { Remove-Item $testDir -Recurse -Force }
           Expand-Archive -Path 'releases/CPEAcademy-Windows-x64.zip' -DestinationPath $testDir -Force
           $exe = Join-Path $testDir 'CPEAcademy\CPEAcademy.exe'
           $wd = Join-Path $testDir 'CPEAcademy'
-          $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -WorkingDirectory $wd -Wait -PassThru -RedirectStandardOutput 'selftest.out.txt' -RedirectStandardError 'selftest.err.txt'
-          Get-Content 'selftest.out.txt'
-          if (Test-Path 'selftest.err.txt') { Get-Content 'selftest.err.txt' }
+          $logFile = Join-Path $testDir 'selftest.log'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--self-test', $logFile) -WorkingDirectory $wd -PassThru
+          if (-not $p.WaitForExit(180000)) {
+            try { $p.Kill($true) } catch {}
+            if (Test-Path $logFile) { Get-Content $logFile }
+            throw 'Self-test timed out after 180s'
+          }
+          if (Test-Path $logFile) { Get-Content $logFile }
           if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+
+      - name: Upload Windows assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-assets
+          path: |
+            releases/CPEAcademy-Windows-x64.zip
+            publish_win/CPEAcademy.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Universal macOS .app (arm64 + x86_64)
+        run: |
+          mkdir -p dist_mac/CPEAcademy.app/Contents/MacOS
+          mkdir -p dist_mac/CPEAcademy.app/Contents/Resources
+
+          swiftc -swift-version 5 -O -target arm64-apple-macos12.0 \
+            mac/Main.swift -framework Cocoa -framework WebKit \
+            -o dist_mac/CPEAcademy-arm64
+
+          swiftc -swift-version 5 -O -target x86_64-apple-macos12.0 \
+            mac/Main.swift -framework Cocoa -framework WebKit \
+            -o dist_mac/CPEAcademy-x86_64
+
+          lipo -create \
+            dist_mac/CPEAcademy-arm64 \
+            dist_mac/CPEAcademy-x86_64 \
+            -output dist_mac/CPEAcademy.app/Contents/MacOS/CPEAcademy
+
+          rm -f dist_mac/CPEAcademy-arm64 dist_mac/CPEAcademy-x86_64
+          chmod 755 dist_mac/CPEAcademy.app/Contents/MacOS/CPEAcademy
+
+          python3 - << 'PYEOF'
+          import textwrap
+          plist = textwrap.dedent("""\
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleName</key>
+              <string>CPEAcademy</string>
+              <key>CFBundleDisplayName</key>
+              <string>Amber CPE Academy</string>
+              <key>CFBundleIdentifier</key>
+              <string>com.weijie.cpeacademy</string>
+              <key>CFBundleVersion</key>
+              <string>1.2.0</string>
+              <key>CFBundleShortVersionString</key>
+              <string>1.2.0</string>
+              <key>CFBundlePackageType</key>
+              <string>APPL</string>
+              <key>CFBundleExecutable</key>
+              <string>CPEAcademy</string>
+              <key>LSMinimumSystemVersion</key>
+              <string>12.0</string>
+              <key>NSHighResolutionCapable</key>
+              <true/>
+              <key>NSAppTransportSecurity</key>
+              <dict>
+                  <key>NSAllowsLocalNetworking</key>
+                  <true/>
+              </dict>
+          </dict>
+          </plist>
+          """)
+          with open("dist_mac/CPEAcademy.app/Contents/Info.plist", "w", encoding="utf-8", newline="\n") as f:
+              f.write(plist)
+          PYEOF
+
+          cp mac/mac_server.py dist_mac/CPEAcademy.app/Contents/Resources/mac_server.py
+          chmod 755 dist_mac/CPEAcademy.app/Contents/Resources/mac_server.py
+          cp -R static dist_mac/CPEAcademy.app/Contents/Resources/static
+          cp -R data dist_mac/CPEAcademy.app/Contents/Resources/data
+          cp mac/start_mac.command dist_mac/start_mac.command
+          chmod 755 dist_mac/start_mac.command
+
+      - name: Verify all 14 CPE problems with macOS clang++
+        run: |
+          python3 -X utf8 - << 'PYEOF'
+          import json, os, sys
+          res_dir = os.path.abspath("dist_mac/CPEAcademy.app/Contents/Resources")
+          sys.path.insert(0, res_dir)
+          import mac_server
+
+          with open(os.path.join(res_dir, "data", "problems.json"), "r", encoding="utf-8") as f:
+              problems = json.load(f)
+
+          for p in problems:
+              r = mac_server.judge_cases("cpp_clang", p["reference_code"], p["testcases"], p.get("time_limit_sec", 2.0))
+              assert r["verdict"] == "AC" and r["passed"] == len(p["testcases"]), f"{p['id']} failed: {r}"
+              print(f"  {p['id']} (clang++) -> AC [{r['passed']}/{r['total']}]")
+          print(f"ALL {len(problems)}/{len(problems)} CPE problems PASSED AC on macOS clang++!")
+          PYEOF
+
+      - name: Ad-hoc codesign and run CPEAcademy.app --self-test
+        run: |
+          codesign --force --deep --sign - dist_mac/CPEAcademy.app
+          ./dist_mac/CPEAcademy.app/Contents/MacOS/CPEAcademy --self-test
+
+      - name: Package CPEAcademy-macOS.zip
+        run: |
+          python3 - << 'PYEOF'
+          import textwrap
+          txt = textwrap.dedent("""\
+          Amber CPE Academy — macOS 版 (Universal: Apple Silicon & Intel)
+          ================================================================
+
+          【啟動方式】
+          1. 若尚未安裝 C++ 編譯器，請先於「終端機」執行一次：
+             xcode-select --install
+          2. 雙擊 CPEAcademy.app 即可開啟原生深色視窗！
+
+          【若 macOS 顯示「無法打開」或「無法驗證開發者」】
+          請在解壓縮後的資料夾開啟「終端機」執行：
+            xattr -cr CPEAcademy.app start_mac.command
+          之後即可直接雙擊開啟（或到「系統設定 → 隱私權與安全性 → 仍要打開」）。
+          若想改用瀏覽器開啟，也可直接雙擊 start_mac.command。
+
+          【Windows → Mac 紀錄遷移（含做過題目與全部程式碼）】
+          1. 在 Windows 版更新至 v1.2.0 後，點擊左下角「📦 備份／遷移紀錄」→「匯出 .json 備份檔」。
+          2. 將該 .json 檔傳到 Mac（AirDrop / 雲端 / USB）。
+          3. 在 Mac 版點擊左下角「📦 備份／遷移紀錄」→ 選擇該 .json 檔匯入即可！
+          """)
+          with open("dist_mac/README_MAC.txt", "w", encoding="utf-8", newline="\n") as f:
+              f.write(txt)
+          PYEOF
+          (cd dist_mac && zip -ry ../CPEAcademy-macOS.zip CPEAcademy.app start_mac.command README_MAC.txt)
+
+      - name: Upload macOS zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-assets
+          path: CPEAcademy-macOS.zip
+
+  release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows assets
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-assets
+          path: release_assets
+
+      - name: Download macOS assets
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-assets
+          path: release_assets
 
       - name: Determine release tag
         id: meta
-        shell: pwsh
         run: |
-          if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
-            "tag=${{ github.event.inputs.tag }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          } else {
-            "tag=${{ github.ref_name }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          }
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -77,23 +234,19 @@ jobs:
           body: |
             ## Amber CPE Academy（琥珀書房・CPE C++ 演算法互動學院）${{ steps.meta.outputs.tag }}
 
-            結合 **CodingPass 實作教學**、**多鄰國闖關體驗**、**simpleCPPExamJudge 離線評測核心** 與 **Amber Study 深淺琥珀書房主題**，循序帶你從 C++ 基礎語法、STL 函式庫一路學會 **貪婪演算法、折半枚舉、Dijkstra 圖論最短路徑、四元樹分治、0/1 背包動態規劃與組合排容原理**，並完整實戰 CPE26F & CPE26D 精選 **14 題（70 組測資）**！
+            ### v1.2.0 雙平台升級亮點
+            - **新增 macOS Universal 原生版本（Apple Silicon & Intel）**：內建 `WKWebView` 視窗與 `clang++` 離線評測核心，macOS 端 14 題 CPE 全部通過 `clang++` 實測。
+            - **新增一鍵「📦 備份／遷移紀錄」**：支援 Windows ↔ Mac 完整遷移 **XP、連續天數、已完成課程、已 AC 題目、錯題本與每一題打過的 C++ 程式碼**！
 
-            ### 下載與啟動（Windows x64）
-            1. 下載 `CPEAcademy-Windows-x64.zip` 並完整解壓縮（保留 `CPEAcademy.exe`、`static/`、`data/` 在同一資料夾）。
-            2. 雙擊 **`CPEAcademy.exe`** 即可啟動桌面版視窗！
-            3. 環境需求：Windows 10/11（內建 WebView2）、[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) 與本機 C++ 編譯器（MSYS2 `g++` 或 Visual Studio `MSVC cl.exe`）。
+            ### 雙平台下載
+            - **Windows x64**：下載 `CPEAcademy-Windows-x64.zip` 解壓縮後雙擊 `CPEAcademy.exe`。
+            - **macOS (Universal)**：下載 `CPEAcademy-macOS.zip` 解壓縮後雙擊 `CPEAcademy.app`；首次開啟若被 Gatekeeper 擋下，請在終端機執行 `xattr -cr CPEAcademy.app start_mac.command`。
 
-            ### v1.1.0 更新亮點
-            - **修正程式碼編輯器行號問題**：修正行號欄（`.editor-gutter`）換行摺疊導致顯示成 `1 2 3` 的問題，鎖定行高 `22px` 完美對齊。
-            - **修正圖形與視覺化超出邊界**：移除 `.viz-cell.active` 縮放溢位裁切、加入 `judge-console` 緊湊排版、響應式 Dijkstra SVG 與堆疊自動換行。
-            - **新增第 0 章（Unit 0）初學者銜接預備營**：專為只會 `for / while / if` 的初學者設計 5 堂銜接課（型別溢位、陣列字串 ASCII、函式傳值 vs 傳參考、`vector/sort/struct`、完整解題流程）與 3 套全新互動教具！
-
-            ### 核心亮點
-            - 9 大單元（Unit 0 ~ Unit 8）× 34 個關卡（20 堂互動微課程 + 20 個即時 C++ 微實作 + 14 題 Boss CPE 實戰題）
-            - 14 套可互動演算法視覺化實驗室（Play / Step / Reset / 自訂輸入）
-            - 支援 AC / PE（格式錯誤診斷）/ WA / CE / RE / TLE 精準評測
-            - 內建 Amber Study 深色／淺色琥珀書房雙主題、XP/等級/連擊/每日目標、錯題複習本與考前 10 秒防坑檢核表
+            ### Windows → Mac 遷移步驟
+            1. Windows 先下載新版 `CPEAcademy-Windows-x64.zip` 覆蓋開啟（舊紀錄與程式碼會自動保留！）。
+            2. 點擊左下角 **「📦 備份／遷移紀錄」→「匯出 .json 備份檔」**。
+            3. 將 `.json` 檔傳到 Mac 後，在 Mac 版點 **「📦 備份／遷移紀錄」** 選擇檔案匯入即可無縫接續！
           files: |
-            releases/CPEAcademy-Windows-x64.zip
-            publish_win/CPEAcademy.exe
+            release_assets/CPEAcademy-Windows-x64.zip
+            release_assets/CPEAcademy.exe
+            release_assets/CPEAcademy-macOS.zip

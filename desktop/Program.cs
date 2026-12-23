@@ -15,7 +15,8 @@ internal static class Program
 
         if (args.Length > 0 && args[0] == "--self-test")
         {
-            return RunSelfTest(baseDir);
+            string? logPath = args.Length > 1 ? args[1] : null;
+            return RunSelfTest(baseDir, logPath);
         }
 
         ApplicationConfiguration.Initialize();
@@ -39,78 +40,67 @@ internal static class Program
         return AppContext.BaseDirectory;
     }
 
-    private static int RunSelfTest(string baseDir)
+    private static int RunSelfTest(string baseDir, string? logPath)
     {
+        var sb = new System.Text.StringBuilder();
+        void Log(string msg) { sb.AppendLine(msg); try { Console.WriteLine(msg); } catch { } }
+        void Err(string msg) { sb.AppendLine("ERROR: " + msg); try { Console.Error.WriteLine(msg); } catch { } }
+        void Flush() { if (!string.IsNullOrEmpty(logPath)) { try { File.WriteAllText(logPath, sb.ToString(), System.Text.Encoding.UTF8); } catch { } } }
+
         try
         {
-            Console.WriteLine($"BaseDir: {baseDir}");
+            Log($"BaseDir: {baseDir}");
             var engine = new JudgeEngine(baseDir);
             var health = engine.GetHealth();
-            Console.WriteLine($"Health: g++={health.GppAvailable} ({health.GppVersion}), MSVC={health.MsvcAvailable}");
+            Log($"Health: g++={health.GppAvailable} ({health.GppVersion}), MSVC={health.MsvcAvailable}");
 
             using (var doc = JsonDocument.Parse(engine.GetCurriculumJson()))
             {
                 int units = doc.RootElement.GetProperty("units").GetArrayLength();
-                Console.WriteLine($"Curriculum loaded: {units} units");
+                Log($"Curriculum loaded: {units} units");
                 if (units != 9)
                 {
-                    Console.Error.WriteLine($"Expected 9 units, got {units}");
+                    Err($"Expected 9 units, got {units}");
+                    Flush();
                     return 1;
                 }
             }
 
             var problems = engine.GetProblems();
-            Console.WriteLine($"Problems loaded: {problems.Count}");
+            Log($"Problems loaded: {problems.Count}");
             if (problems.Count != 14)
             {
-                Console.Error.WriteLine($"Expected 14 problems, got {problems.Count}");
+                Err($"Expected 14 problems, got {problems.Count}");
+                Flush();
                 return 2;
             }
 
-            // Test PE detection logic
             var (peStatus, peMsg) = JudgeEngine.CompareOutputs("Discarded cards: \nRemaining card: 1\n", "Discarded cards:\nRemaining card: 1\n");
-            if (peStatus != "PE")
-            {
-                Console.Error.WriteLine($"PE detection failed: got {peStatus}");
-                return 3;
-            }
-            Console.WriteLine($"PE detection test: PASS ({peMsg})");
+            if (peStatus != "PE") { Err($"PE detection failed: got {peStatus}"); Flush(); return 3; }
+            Log($"PE detection test: PASS ({peMsg})");
 
-            // Test blank-line preservation (CPE26F2 case)
             var (blStatus, _) = JudgeEngine.CompareOutputs("\na\n", "\na\n");
-            if (blStatus != "AC")
-            {
-                Console.Error.WriteLine($"Blank line AC failed: got {blStatus}");
-                return 4;
-            }
+            if (blStatus != "AC") { Err($"Blank line AC failed: got {blStatus}"); Flush(); return 4; }
             var (blPeStatus, _) = JudgeEngine.CompareOutputs("a\n", "\na\n");
-            if (blPeStatus == "AC")
-            {
-                Console.Error.WriteLine("Blank line sensitivity failed: should not be AC");
-                return 5;
-            }
-            Console.WriteLine("Blank line preservation test: PASS");
+            if (blPeStatus == "AC") { Err("Blank line sensitivity failed: should not be AC"); Flush(); return 5; }
+            Log("Blank line preservation test: PASS");
 
-            if (!health.GppAvailable && !health.MsvcAvailable)
-            {
-                Console.Error.WriteLine("No C++ compiler available for judging test.");
-                return 6;
-            }
+            if (!health.GppAvailable && !health.MsvcAvailable) { Err("No C++ compiler available."); Flush(); return 6; }
 
             string lang = health.GppAvailable ? "cpp_gpp" : "cpp_msvc";
             foreach (var p in problems)
             {
                 var detail = engine.GetProblemDetail(p.Id)!;
                 var res = engine.Submit(p.Id, lang, detail.ReferenceCode);
-                Console.WriteLine($"  {p.Id} ({lang}) -> {res.Verdict} [{res.Passed}/{res.Total}] {res.TotalTimeMs}ms");
+                Log($"  {p.Id} ({lang}) -> {res.Verdict} [{res.Passed}/{res.Total}] {res.TotalTimeMs}ms");
                 if (res.Verdict != "AC" || res.Passed != res.Total)
                 {
-                    Console.Error.WriteLine($"FAILED {p.Id}: {res.CompileError}");
+                    Err($"FAILED {p.Id}: {res.CompileError}");
+                    Flush();
                     return 10;
                 }
             }
 
-            // Test JudgeMini
             var miniRes = engine.JudgeMini(
                 lang,
                 "#include <iostream>\nint main(){int a,b;std::cin>>a>>b;std::cout<<a+b<<'\\n';}",
@@ -119,16 +109,13 @@ internal static class Program
                     new() { Input = "3 4\n", Output = "7\n" },
                     new() { Input = "-5 10\n", Output = "5\n" }
                 });
-            Console.WriteLine($"JudgeMini test: {miniRes.Verdict} [{miniRes.Passed}/{miniRes.Total}]");
-            if (miniRes.Verdict != "AC") return 11;
+            Log($"JudgeMini test: {miniRes.Verdict} [{miniRes.Passed}/{miniRes.Total}]");
+            if (miniRes.Verdict != "AC") { Flush(); return 11; }
 
-            Console.WriteLine("\nSELF-TEST PASSED: 14/14 AC, PE detection PASS, JudgeMini PASS!");
+            Log("\nSELF-TEST PASSED: 14/14 AC, PE detection PASS, JudgeMini PASS!");
+            Flush();
             return 0;
         }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine(ex);
-            return 99;
-        }
+        catch (Exception ex) { Err(ex.ToString()); Flush(); return 99; }
     }
 }

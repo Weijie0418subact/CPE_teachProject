@@ -38,8 +38,8 @@
   const VIEW_META = {
     path: ["循序學習路徑", "從第 0 章初學者銜接到 0/1 背包 DP 與組合排容，一步一步點亮琥珀書房"],
     lesson: ["互動微課程", "概念圖解 → 快問快答 → 語法填空 → 程式重排 → 即時 C++ 實作"],
-    judge: ["14 題實戰評測（CPE26F & CPE26D）", "雙編譯器離線 Online Judge：精準區分 AC / PE / WA / CE / RE / TLE"],
-    lab: ["演算法互動實驗室", "14 套視覺化教具自由操作，一步一步看懂型別、記憶體與演算法"],
+    judge: ["21 題實戰評測（CPE26F / 26D / 26H）", "雙編譯器離線 Online Judge：精準區分 AC / PE / WA / CE / RE / TLE"],
+    lab: ["演算法互動實驗室", "17 套視覺化教具自由操作，一步一步看懂型別、記憶體與演算法"],
     cheatsheet: ["語法速查與考前 10 秒防坑手冊", "濃縮 38 頁講義的 STL 工具、四大讀取模式與 14 題一行心法"],
     mistakes: ["錯題複習本", "自動收錄練習與評測中的失誤，考前重點複習零遺漏"]
   };
@@ -650,6 +650,11 @@
       const res = await window.Bridge.checkContentUpdate(force);
       if (res && res.status) contentState = res.status;
       if (res && res.updated) {
+        if (res.staticUpdated) {
+          toast(`✨ ${res.message || "介面與動畫教具已熱更新"}，即將重新載入…`);
+          setTimeout(() => window.location.reload(), 1200);
+          return res;
+        }
         await applyHotReloadData();
         toast(`✨ ${res.message || "題庫已完成熱更新！"}`);
       } else if (!silent) {
@@ -831,6 +836,11 @@
       resetBtn.onclick = async () => {
         try {
           const r = await window.Bridge.resetContentCache();
+          if (r && r.staticReset) {
+            toast(`${r.message || "已還原內建題庫與介面"}，即將重新載入…`);
+            setTimeout(() => window.location.reload(), 900);
+            return;
+          }
           if (r && r.status) contentState = r.status;
           await applyHotReloadData();
           toast(r?.message || "已還原內建題庫");

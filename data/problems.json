@@ -1168,5 +1168,556 @@
         "is_sample": false
       }
     ]
+  },
+  {
+    "id": "CPE26H1",
+    "uva": "UVa 10922",
+    "series": "CPE26H",
+    "title": "2 the 9s（9 的倍數與遞迴深度）",
+    "difficulty": "基礎",
+    "stars": 1,
+    "stage": 1,
+    "unit_id": "unit2",
+    "tags": [
+      "大數",
+      "遞迴",
+      "數位和",
+      "mod 9"
+    ],
+    "time_complexity": "O(L)",
+    "space_complexity": "O(L)",
+    "time_limit_sec": 2,
+    "visualizer": "f91RecursionViz",
+    "statement": "給定一個最多 **1000 位數** 的正整數 `N`，判斷它是否為 `9` 的倍數。\n若是，還要計算它的 **9-degree**（把各位數字相加直到變成一位數 `9` 的遞迴次數；注意 `N = 9` 本身的 9-degree 是 `1`）。",
+    "input_spec": "每行一個正整數字串 N（最多 1000 位數），讀到 `0` 結束。",
+    "output_spec": "若為 9 的倍數輸出 `<N> is a multiple of 9 and has 9-degree <d>.`；否則輸出 `<N> is not a multiple of 9.`。",
+    "syntax_tools": [
+      {
+        "code": "string s;",
+        "desc": "超過 19 位數必須用字串讀入"
+      },
+      {
+        "code": "sum += c - '0'",
+        "desc": "字元轉數字累加"
+      }
+    ],
+    "algorithm_guide": "1. 9 的倍數判別法：**各位數字和是 9 的倍數，原數就是 9 的倍數**。\n2. 因為輸入最多 1000 位數，第一步直接用 `string` 讀入並累加 `sum`。\n3. 若 `sum % 9 == 0`，設 `deg = 1`，只要 `sum > 9` 就反覆把 `sum` 換成它的各位數字和並 `deg++`。",
+    "traps": [
+      "不可用 `long long` 讀入原數（1000 位數會嚴重溢位）。",
+      "`N = 9` 的答案是 `9-degree 1`，不是 `0`！"
+    ],
+    "one_liner": "字串求第一次數位和，整除 9 後 while (sum > 9) 累加數位和並計數 deg。",
+    "hints": [
+      "先用 string 讀入並加總每位數。",
+      "若 sum % 9 != 0 直接輸出 not a multiple of 9。",
+      "用 deg = 1 開始，while (sum > 9) 再求數位和。"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    while (cin >> s && s != \"0\") {\n        // TODO: 計算各位數字和與 9-degree\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string s;\n    while (cin >> s && s != \"0\") {\n        long long sum = 0;\n        for (char c : s) sum += (c - '0');\n        if (sum % 9 != 0) {\n            cout << s << \" is not a multiple of 9.\\n\";\n        } else {\n            int deg = 1;\n            while (sum > 9) {\n                long long nextSum = 0;\n                while (sum > 0) {\n                    nextSum += sum % 10;\n                    sum /= 10;\n                }\n                sum = nextSum;\n                deg++;\n            }\n            cout << s << \" is a multiple of 9 and has 9-degree \" << deg << \".\\n\";\n        }\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "999999999999999999999\n9\n9999999999999999999999999999998\n0\n",
+        "output": "999999999999999999999 is a multiple of 9 and has 9-degree 3.\n9 is a multiple of 9 and has 9-degree 1.\n9999999999999999999999999999998 is not a multiple of 9.\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "999999999999999999999\n9\n9999999999999999999999999999998\n0\n",
+        "output": "999999999999999999999 is a multiple of 9 and has 9-degree 3.\n9 is a multiple of 9 and has 9-degree 1.\n9999999999999999999999999999998 is not a multiple of 9.\n",
+        "is_sample": true
+      },
+      {
+        "input": "18\n27\n81\n99\n10\n0\n",
+        "output": "18 is a multiple of 9 and has 9-degree 1.\n27 is a multiple of 9 and has 9-degree 1.\n81 is a multiple of 9 and has 9-degree 1.\n99 is a multiple of 9 and has 9-degree 2.\n10 is not a multiple of 9.\n",
+        "is_sample": false
+      },
+      {
+        "input": "999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\n9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\n1000000000000000000000000000000000000000000000000008\n0\n",
+        "output": "999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 is a multiple of 9 and has 9-degree 3.\n9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 is a multiple of 9 and has 9-degree 2.\n1000000000000000000000000000000000000000000000000008 is a multiple of 9 and has 9-degree 1.\n",
+        "is_sample": false
+      },
+      {
+        "input": "1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n",
+        "output": "1 is not a multiple of 9.\n2 is not a multiple of 9.\n3 is not a multiple of 9.\n4 is not a multiple of 9.\n5 is not a multiple of 9.\n6 is not a multiple of 9.\n7 is not a multiple of 9.\n8 is not a multiple of 9.\n9 is a multiple of 9 and has 9-degree 1.\n",
+        "is_sample": false
+      },
+      {
+        "input": "999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\n1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890\n0\n",
+        "output": "999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 is a multiple of 9 and has 9-degree 3.\n1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890 is a multiple of 9 and has 9-degree 2.\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "CPE26H2",
+    "uva": "UVa 10878",
+    "series": "CPE26H",
+    "title": "Decode The Tape（紙帶二進位解碼）",
+    "difficulty": "基礎",
+    "stars": 1,
+    "stage": 1,
+    "unit_id": "unit2",
+    "tags": [
+      "字串處理",
+      "二進位",
+      "ASCII",
+      "位元運算"
+    ],
+    "time_complexity": "O(L)",
+    "space_complexity": "O(1)",
+    "time_limit_sec": 2,
+    "visualizer": "arrayIndexViz",
+    "statement": "古老電腦的打孔紙帶上下以 `___________` 包圍，中間每一行代表一個 ASCII 字元：`o` 代表位元 `1`，空白 `' '` 代表位元 `0`，中間的 `.` 是固定導孔可直接忽略，左右 `|` 是邊界。",
+    "input_spec": "一段以 `___________` 開始與結束的打孔紙帶文字。",
+    "output_spec": "依序輸出解碼後的 ASCII 字元（含紙帶內編碼的換行 `\\n`）。",
+    "syntax_tools": [
+      {
+        "code": "getline(cin, line)",
+        "desc": "紙帶含空白，必須整行讀取"
+      },
+      {
+        "code": "val = (val << 1) | 1",
+        "desc": "左移累加 8-bit 二進位值"
+      }
+    ],
+    "algorithm_guide": "1. 遇到第一條 `_` 開始解碼，第二條 `_` 結束。\n2. 掃描每行字元：遇到 `'o'` 執行 `val = (val << 1) | 1`，遇到 `' '` 執行 `val = val << 1`，其他字元（`|`、`.`）自動忽略。\n3. 每行最後輸出 `static_cast<char>(val)` 即可。",
+    "traps": [
+      "不可用 `cin >> line`，否則空白位元 `0` 會被吃掉！",
+      "Windows 測試檔可能含 `\\r`，建議先移除行尾 `\\r`。"
+    ],
+    "one_liner": "getline 讀每行，o -> 位元 1、空白 -> 位元 0，忽略 . 與 | 轉 char 輸出。",
+    "hints": [
+      "必須使用 getline 讀整行。",
+      "忽略 '|' 與 '.'，只處理 'o' 和 ' '。",
+      "每行解出 8 個 bit 後直接輸出 char(val)。"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string line;\n    while (getline(cin, line)) {\n        // TODO: 解析打孔紙帶的 o / 空白 位元並輸出字元\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string line;\n    bool started = false;\n    while (getline(cin, line)) {\n        if (!line.empty() && line.back() == '\\r') line.pop_back();\n        if (line.empty()) continue;\n        if (line[0] == '_') {\n            if (!started) started = true;\n            else break;\n            continue;\n        }\n        if (line[0] != '|') continue;\n        int val = 0;\n        for (char c : line) {\n            if (c == 'o') val = (val << 1) | 1;\n            else if (c == ' ') val = (val << 1);\n        }\n        cout << static_cast<char>(val);\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "___________\n| o   .  o|\n|  o  .   |\n| ooo .  o|\n| ooo .o o|\n| oo o.  o|\n| oo  . oo|\n| oo o. oo|\n|  o  .   |\n| oo  . o |\n| ooo . o |\n| oo o.ooo|\n| ooo .ooo|\n| oo o.oo |\n|  o  .   |\n| oo  .oo |\n| oo o.ooo|\n| oooo.   |\n|  o  .   |\n| oo o. o |\n| ooo .o o|\n| oo o.o o|\n| ooo .   |\n| ooo . oo|\n|  o  .   |\n| oo o.ooo|\n| ooo .oo |\n| oo  .o o|\n| ooo . o |\n|  o  .   |\n| ooo .o  |\n| oo o.   |\n| oo  .o o|\n|  o  .   |\n| oo o.o  |\n| oo  .  o|\n| oooo. o |\n| oooo.  o|\n|  o  .   |\n| oo  .o  |\n| oo o.ooo|\n| oo  .ooo|\n|  o o.oo |\n|    o. o |\n___________\n",
+        "output": "A quick brown fox jumps over the lazy dog.\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "___________\n| o   .  o|\n|  o  .   |\n| ooo .  o|\n| ooo .o o|\n| oo o.  o|\n| oo  . oo|\n| oo o. oo|\n|  o  .   |\n| oo  . o |\n| ooo . o |\n| oo o.ooo|\n| ooo .ooo|\n| oo o.oo |\n|  o  .   |\n| oo  .oo |\n| oo o.ooo|\n| oooo.   |\n|  o  .   |\n| oo o. o |\n| ooo .o o|\n| oo o.o o|\n| ooo .   |\n| ooo . oo|\n|  o  .   |\n| oo o.ooo|\n| ooo .oo |\n| oo  .o o|\n| ooo . o |\n|  o  .   |\n| ooo .o  |\n| oo o.   |\n| oo  .o o|\n|  o  .   |\n| oo o.o  |\n| oo  .  o|\n| oooo. o |\n| oooo.  o|\n|  o  .   |\n| oo  .o  |\n| oo o.ooo|\n| oo  .ooo|\n|  o o.oo |\n|    o. o |\n___________\n",
+        "output": "A quick brown fox jumps over the lazy dog.\n",
+        "is_sample": true
+      },
+      {
+        "input": "___________\n| o  o.   |\n| oo  .o o|\n| oo o.o  |\n| oo o.o  |\n| oo o.ooo|\n|  o o.o  |\n|  o  .   |\n| o   . oo|\n| o o .   |\n| o   .o o|\n|  o  .  o|\n|    o. o |\n|  oo . o |\n|  oo .   |\n|  oo . o |\n|  oo .oo |\n|    o. o |\n___________\n",
+        "output": "Hello, CPE!\n2026\n",
+        "is_sample": false
+      },
+      {
+        "input": "___________\n| o   .  o|\n| oo o.o o|\n| oo  . o |\n| oo  .o o|\n| ooo . o |\n|  o  .   |\n| o o . oo|\n| ooo .o  |\n| ooo .o o|\n| oo  .o  |\n| oooo.  o|\n|    o. o |\n| o   . oo|\n|  o o. oo|\n|  o o. oo|\n|  oo .  o|\n|  oo .ooo|\n|    o. o |\n___________\n",
+        "output": "Amber Study\nC++17\n",
+        "is_sample": false
+      },
+      {
+        "input": "___________\n|  oo .   |\n|  oo .  o|\n|  oo . o |\n|  oo . oo|\n|  oo .o  |\n|  oo .o o|\n|  oo .oo |\n|  oo .ooo|\n|  ooo.   |\n|  ooo.  o|\n|    o. o |\n|  o  .  o|\n| o   .   |\n|  o  . oo|\n|  o  .o  |\n|  o  .o o|\n| o oo.oo |\n|    o. o |\n___________\n",
+        "output": "0123456789\n!@#$%^\n",
+        "is_sample": false
+      },
+      {
+        "input": "___________\n| o o .o o|\n| o o .oo |\n| oo  .  o|\n|  o  .   |\n|  oo .  o|\n|  oo .   |\n|  ooo.   |\n|  oo .ooo|\n|  ooo.   |\n|    o. o |\n| o   .o  |\n| oo  .o o|\n| oo  . oo|\n| oo o.ooo|\n| oo  .o  |\n| oo  .o o|\n|  o  .   |\n| o o .o  |\n| oo o.   |\n| oo  .o o|\n|  o  .   |\n| o o .o  |\n| oo  .  o|\n| ooo .   |\n| oo  .o o|\n|  o  .  o|\n|    o. o |\n| o  o.ooo|\n| o  o. oo|\n|    o. o |\n___________\n",
+        "output": "UVa 10878\nDecode The Tape!\nOK\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "CPE26H3",
+    "uva": "UVa 10377",
+    "series": "CPE26H",
+    "title": "Maze Traversal（迷宮模擬與方向狀態機）",
+    "difficulty": "基礎",
+    "stars": 1,
+    "stage": 1,
+    "unit_id": "unit3",
+    "tags": [
+      "二維網格",
+      "方向陣列",
+      "模擬"
+    ],
+    "time_complexity": "O(R×C + |cmd|)",
+    "space_complexity": "O(R×C)",
+    "time_limit_sec": 2,
+    "visualizer": "minesweeperGridViz",
+    "statement": "機器人在 `R × C` 的迷宮中，初始面朝北（`N`）。收到一連串指令：`R` 右轉 90°、`L` 左轉 90°、`F` 往前走一格（若前方是牆 `*` 或越界則停在原地），直到 `Q` 停止。",
+    "input_spec": "第一行測資筆數 T（各筆以空行隔開）。每筆含 R C、R 行迷宮、起點座標 r c（1-indexed）與指令字串直到 Q。",
+    "output_spec": "每筆輸出 `<r> <c> <dir>`（dir 為 N/E/S/W），測資之間空一行。",
+    "syntax_tools": [
+      {
+        "code": "dr[4]={-1,0,1,0}; dc[4]={0,1,0,-1};",
+        "desc": "順時針 N, E, S, W 四方向向量"
+      },
+      {
+        "code": "dir = (dir + 1) % 4",
+        "desc": "右轉 +1；左轉 (dir + 3) % 4"
+      }
+    ],
+    "algorithm_guide": "1. 定義順時針四方向陣列 `N=0, E=1, S=2, W=3`。\n2. `cin >> r >> c` 後記得減 1 轉成 0-based 索引。\n3. `while (cin >> cmd && cmd != 'Q')` 會自動跨行並跳過空白；`R` 做 `(dir+1)%4`、`L` 做 `(dir+3)%4`、`F` 檢查邊界與 `*` 後移動。",
+    "traps": [
+      "`cin >> R >> C` 後要用 `getline` 吃掉該行剩餘換行，再讀迷宮行！",
+      "多筆測資之間要輸出空行，最後一筆之後不要多印空行。"
+    ],
+    "one_liner": "順時針四方向陣列 N/E/S/W：右轉 +1、左轉 +3 mod 4，撞牆不動。",
+    "hints": [
+      "用 getline 讀取含空白的迷宮列。",
+      "把起點 r, c 轉成 0-based 並初始化 dir = 0 (N)。",
+      "輸出時再 +1 轉回 1-based。"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int T;\n    cin >> T;\n    // TODO: 模擬迷宮指令 R / L / F / Q\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int T;\n    if (!(cin >> T)) return 0;\n    const int dr[4] = {-1, 0, 1, 0};\n    const int dc[4] = {0, 1, 0, -1};\n    const char dch[4] = {'N', 'E', 'S', 'W'};\n\n    for (int tc = 0; tc < T; ++tc) {\n        if (tc > 0) cout << \"\\n\";\n        int R, C;\n        cin >> R >> C;\n        string dummy;\n        getline(cin, dummy);\n        vector<string> grid(R);\n        for (int i = 0; i < R; ++i) {\n            getline(cin, grid[i]);\n            if (!grid[i].empty() && grid[i].back() == '\\r') grid[i].pop_back();\n        }\n        int r, c;\n        cin >> r >> c;\n        r--; c--;\n        int dir = 0; // N\n        char cmd;\n        while (cin >> cmd && cmd != 'Q') {\n            if (cmd == 'R') {\n                dir = (dir + 1) % 4;\n            } else if (cmd == 'L') {\n                dir = (dir + 3) % 4;\n            } else if (cmd == 'F') {\n                int nr = r + dr[dir];\n                int nc = c + dc[dir];\n                if (nr >= 0 && nr < R && nc >= 0 && nc < C && nc < (int)grid[nr].size() && grid[nr][nc] != '*') {\n                    r = nr;\n                    c = nc;\n                }\n            }\n        }\n        cout << (r + 1) << \" \" << (c + 1) << \" \" << dch[dir] << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "1\n\n7 8\n********\n* * * **\n* *    *\n* * ** *\n* * *  *\n*   * **\n********\n2 4\nRRFLFF FFR\nFF\nRFFQ\n",
+        "output": "5 6 W\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "1\n\n7 8\n********\n* * * **\n* *    *\n* * ** *\n* * *  *\n*   * **\n********\n2 4\nRRFLFF FFR\nFF\nRFFQ\n",
+        "output": "5 6 W\n",
+        "is_sample": true
+      },
+      {
+        "input": "2\n\n5 5\n*****\n*   *\n* * *\n*   *\n*****\n2 2\nRFFRFFQ\n\n3 4\n****\n*  *\n****\n2 2\nRFLQ\n",
+        "output": "4 4 S\n\n2 3 N\n",
+        "is_sample": false
+      },
+      {
+        "input": "1\n\n5 6\n******\n*    *\n* ** *\n*    *\n******\n4 2\nFFRFFFRFLFQ\n",
+        "output": "3 5 E\n",
+        "is_sample": false
+      },
+      {
+        "input": "1\n\n4 4\n****\n*  *\n*  *\n****\n2 2\nFFFFRFFFFRFFFFQ\n",
+        "output": "3 3 S\n",
+        "is_sample": false
+      },
+      {
+        "input": "1\n\n6 6\n******\n*    *\n*  * *\n* *  *\n*    *\n******\n5 5\nLFFFRFFLFFRQ\n",
+        "output": "3 2 N\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "CPE26H4",
+    "uva": "UVa 10344",
+    "series": "CPE26H",
+    "title": "23 Out of 5（回溯法與運算式搜尋）",
+    "difficulty": "中等",
+    "stars": 2,
+    "stage": 2,
+    "unit_id": "unit9",
+    "tags": [
+      "回溯法",
+      "DFS",
+      "排列",
+      "枚舉"
+    ],
+    "time_complexity": "O(5! × 3^4)",
+    "space_complexity": "O(5)",
+    "time_limit_sec": 2,
+    "visualizer": "backtrack23Viz",
+    "statement": "給定 5 個正整數，你可以**任意排列它們的順序**，並在相鄰數字之間填入 `+`、`-`、`*` 三種運算子之一。若由**嚴格從左到右**計算（不考慮先乘除後加減）的結果可以等於 `23`，輸出 `Possible`，否則輸出 `Impossible`。",
+    "input_spec": "多行測資，每行 5 個整數（1 ~ 50），以 `0 0 0 0 0` 結束。",
+    "output_spec": "每行輸出 `Possible` 或 `Impossible`。",
+    "syntax_tools": [
+      {
+        "code": "used[i] = true; dfs(...); used[i] = false;",
+        "desc": "回溯法選用/還原狀態模板"
+      },
+      {
+        "code": "dfs(idx + 1, cur + a[i])",
+        "desc": "同時分支嘗試 +、-、*"
+      }
+    ],
+    "algorithm_guide": "1. 排列數只有 `5! = 120` 種，運算子組合只有 `3^4 = 81` 種，總狀態數最多 `9720`，非常適合 DFS 回溯搜尋！\n2. 外層先選第一個數字 `a[i]`（設 `used[i] = true`）並呼叫 `dfs(1, a[i])`。\n3. 遞迴每層挑一個還沒用過的數字 `a[j]`，依序嘗試 `cur + a[j]`、`cur - a[j]`、`cur * a[j]`；記得回傳前要還原 `used[j] = false`！",
+    "traps": [
+      "本題題意是**嚴格由左至右運算**，不是一般數學的先乘除後加減！",
+      "第一個數字不能寫 `dfs(0, 0)`，否則會多做一次 `0 - a[i]` 產生錯誤負號！"
+    ],
+    "one_liner": "5!×3^4 僅 9720 種狀態，外層選定首數後 DFS 枚舉排列與 +/-/*，記得還原 used[]。",
+    "hints": [
+      "用 used[5] 陣列記錄哪些數字已選。",
+      "外層迴圈選定 idx=0 的第一個數字，再進 dfs(1, a[i])。",
+      "遞迴結束時記得將 used[i] 設回 false。"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nint a[5];\nbool used[5];\n\nbool dfs(int idx, int cur) {\n    // TODO: 實作回溯搜尋\n    return false;\n}\n\nint main() {\n    while (cin >> a[0] >> a[1] >> a[2] >> a[3] >> a[4]) {\n        if (!a[0] && !a[1] && !a[2] && !a[3] && !a[4]) break;\n        // TODO\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <algorithm>\n#include <array>\n#include <iostream>\nusing namespace std;\n\narray<int, 5> a;\nbool used[5];\n\nbool dfs(int idx, int cur) {\n    if (idx == 5) return cur == 23;\n    for (int i = 0; i < 5; ++i) {\n        if (used[i]) continue;\n        used[i] = true;\n        if (dfs(idx + 1, cur + a[i])) return true;\n        if (dfs(idx + 1, cur - a[i])) return true;\n        if (dfs(idx + 1, cur * a[i])) return true;\n        used[i] = false;\n    }\n    return false;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    while (cin >> a[0] >> a[1] >> a[2] >> a[3] >> a[4]) {\n        if (a[0] == 0 && a[1] == 0 && a[2] == 0 && a[3] == 0 && a[4] == 0) break;\n        bool ok = false;\n        fill(used, used + 5, false);\n        for (int i = 0; i < 5 && !ok; ++i) {\n            used[i] = true;\n            if (dfs(1, a[i])) ok = true;\n            used[i] = false;\n        }\n        cout << (ok ? \"Possible\\n\" : \"Impossible\\n\");\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "1 1 1 1 1\n1 2 3 4 5\n2 3 5 7 11\n0 0 0 0 0\n",
+        "output": "Impossible\nPossible\nPossible\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "1 1 1 1 1\n1 2 3 4 5\n2 3 5 7 11\n0 0 0 0 0\n",
+        "output": "Impossible\nPossible\nPossible\n",
+        "is_sample": true
+      },
+      {
+        "input": "1 1 1 1 23\n2 2 2 2 2\n5 5 5 5 5\n0 0 0 0 0\n",
+        "output": "Possible\nImpossible\nImpossible\n",
+        "is_sample": false
+      },
+      {
+        "input": "10 20 30 40 50\n1 1 2 3 4\n3 3 3 3 3\n0 0 0 0 0\n",
+        "output": "Impossible\nPossible\nImpossible\n",
+        "is_sample": false
+      },
+      {
+        "input": "7 8 9 10 11\n2 4 6 8 10\n1 3 5 7 9\n0 0 0 0 0\n",
+        "output": "Possible\nImpossible\nPossible\n",
+        "is_sample": false
+      },
+      {
+        "input": "50 49 48 1 1\n1 2 1 2 1\n4 4 4 4 4\n0 0 0 0 0\n",
+        "output": "Impossible\nImpossible\nImpossible\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "CPE26H5",
+    "uva": "UVa 10130",
+    "series": "CPE26H",
+    "title": "Super Sale（多人 0/1 背包 DP）",
+    "difficulty": "中等",
+    "stars": 2,
+    "stage": 2,
+    "unit_id": "unit8",
+    "tags": [
+      "動態規劃",
+      "0/1 背包",
+      "DP"
+    ],
+    "time_complexity": "O(N × Wmax + G)",
+    "space_complexity": "O(Wmax)",
+    "time_limit_sec": 2,
+    "visualizer": "turtleDpViz",
+    "statement": "超市特賣有 `N` 件商品（各自有價值 `P` 與重量 `W`），一家 `G` 口人各自能背負最大重量 `MW_i`。每人對同一件商品最多只能拿一個，但不同人可以各自拿一份。求全家人能帶走的**總價值最大值**。",
+    "input_spec": "第一行測資筆數 T。每筆含 N、N 行 P W、G 與 G 個負重上限 MW_i。",
+    "output_spec": "每筆輸出一個整數代表全家最大總價值。",
+    "syntax_tools": [
+      {
+        "code": "for (int w = maxCap; w >= wt; --w)",
+        "desc": "0/1 背包必須倒序更新防重複選取"
+      },
+      {
+        "code": "dp[w] = max(dp[w], dp[w - wt] + val)",
+        "desc": "一維滾動 DP 轉移"
+      }
+    ],
+    "algorithm_guide": "1. 因為每位家人的選擇彼此獨立且商品集合相同，只需做**一次**一維 0/1 背包 DP，計算到全家人最大負重 `maxCap`！\n2. 內層容量迴圈**務必從大到小倒序走訪**，避免同一件商品被同一個人拿兩次。\n3. 最後直接累加每個人的 `dp[cap[i]]` 即可。",
+    "traps": [
+      "不可對每個家人重複跑一次背包（只需跑到 `maxCap` 查表即可）。",
+      "內層迴圈若正序會變成「完全背包」，同一個人會重複拿同一件商品！"
+    ],
+    "one_liner": "跑一次倒序 0/1 背包到 maxCap，最後加總所有家人的 dp[cap[i]]。",
+    "hints": [
+      "先找出 G 個人之中最大的負重 maxCap。",
+      "用一維 dp[maxCap + 1]，外層商品、內層容量倒序。",
+      "答案是 sum(dp[cap[i]])。"
+    ],
+    "starter_code": "#include <algorithm>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int T;\n    cin >> T;\n    while (T--) {\n        // TODO: 0/1 背包 DP 並加總每位家人的最佳解\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <algorithm>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int T;\n    if (!(cin >> T)) return 0;\n    while (T--) {\n        int N;\n        cin >> N;\n        vector<int> price(N), weight(N);\n        for (int i = 0; i < N; ++i) cin >> price[i] >> weight[i];\n        int G;\n        cin >> G;\n        vector<int> cap(G);\n        int maxCap = 0;\n        for (int i = 0; i < G; ++i) {\n            cin >> cap[i];\n            maxCap = max(maxCap, cap[i]);\n        }\n        vector<int> dp(maxCap + 1, 0);\n        for (int i = 0; i < N; ++i) {\n            for (int w = maxCap; w >= weight[i]; --w) {\n                dp[w] = max(dp[w], dp[w - weight[i]] + price[i]);\n            }\n        }\n        long long total = 0;\n        for (int c : cap) total += dp[c];\n        cout << total << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "2\n3\n72 17\n44 23\n31 24\n1\n26\n6\n64 26\n85 22\n52 4\n99 18\n39 13\n54 9\n4\n23\n20\n20\n26\n",
+        "output": "72\n514\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "2\n3\n72 17\n44 23\n31 24\n1\n26\n6\n64 26\n85 22\n52 4\n99 18\n39 13\n54 9\n4\n23\n20\n20\n26\n",
+        "output": "72\n514\n",
+        "is_sample": true
+      },
+      {
+        "input": "1\n4\n10 5\n40 4\n30 6\n50 3\n3\n10\n5\n8\n",
+        "output": "230\n",
+        "is_sample": false
+      },
+      {
+        "input": "1\n5\n100 30\n15 5\n25 10\n30 12\n20 8\n2\n25\n30\n",
+        "output": "165\n",
+        "is_sample": false
+      },
+      {
+        "input": "2\n2\n10 10\n20 20\n2\n5\n15\n3\n5 2\n6 3\n7 4\n1\n6\n",
+        "output": "10\n12\n",
+        "is_sample": false
+      },
+      {
+        "input": "1\n6\n12 4\n18 6\n20 7\n15 5\n30 10\n25 8\n4\n12\n15\n20\n3\n",
+        "output": "142\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "CPE26H6",
+    "uva": "UVa 10104",
+    "series": "CPE26H",
+    "title": "Euclid Problem（擴展歐幾里得演算法）",
+    "difficulty": "中等",
+    "stars": 2,
+    "stage": 2,
+    "unit_id": "unit10",
+    "tags": [
+      "數論",
+      "GCD",
+      "擴展歐幾里得",
+      "遞迴"
+    ],
+    "time_complexity": "O(log min(A, B))",
+    "space_complexity": "O(log min(A, B))",
+    "time_limit_sec": 2,
+    "visualizer": "extGcdViz",
+    "statement": "給定兩個非負整數 `A` 與 `B`，根據貝祖等式（Bézout's identity）必存在整數 `X, Y` 使得：\n`A × X + B × Y = D = gcd(A, B)`\n請輸出一組滿足 `|X| + |Y|` 最小（若有多組解則取 `X ≤ Y`）的 `X Y D`。",
+    "input_spec": "多筆測資直到 EOF，每行兩個非負整數 A B（≤ 10^9）。",
+    "output_spec": "每筆輸出 `X Y D`（以單一空白分隔）。",
+    "syntax_tools": [
+      {
+        "code": "if (b == 0) { x = 1; y = 0; return a; }",
+        "desc": "擴展 GCD 遞迴基底"
+      },
+      {
+        "code": "x = y1; y = x1 - (a / b) * y1;",
+        "desc": "回推貝祖係數公式"
+      }
+    ],
+    "algorithm_guide": "1. 設 `gcd(b, a % b) = b·x1 + (a % b)·y1`。\n2. 展開 `a % b = a - (a / b)·b`，整理得 `a·y1 + b·(x1 - (a / b)·y1) = g`。\n3. 因此 `x = y1`、`y = x1 - (a / b) * y1`！這個標準遞迴解會自然滿足 `|X|+|Y|` 最小與 `X ≤ Y`。",
+    "traps": [
+      "請使用 `long long` 防止計算過程中溢位。",
+      "留意特殊邊界 `a == 0 && b == 0` 時輸出 `0 0 0`。"
+    ],
+    "one_liner": "extgcd 回推 x = y1、y = x1 - (a/b)*y1，自然得到最小 |x|+|y| 解。",
+    "hints": [
+      "基底條件 b == 0 時，1*a + 0*0 = a。",
+      "回傳時套用 x = y1; y = x1 - (a / b) * y1;。",
+      "使用 long long 型別。"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nlong long extgcd(long long a, long long b, long long &x, long long &y) {\n    // TODO: 實作擴展歐幾里得演算法\n    return 0;\n}\n\nint main() {\n    long long a, b;\n    while (cin >> a >> b) {\n        // TODO\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\nusing namespace std;\n\nlong long extgcd(long long a, long long b, long long &x, long long &y) {\n    if (b == 0) {\n        x = 1;\n        y = 0;\n        return a;\n    }\n    long long x1 = 0, y1 = 0;\n    long long g = extgcd(b, a % b, x1, y1);\n    x = y1;\n    y = x1 - (a / b) * y1;\n    return g;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    long long a, b;\n    while (cin >> a >> b) {\n        if (a == 0 && b == 0) {\n            cout << \"0 0 0\\n\";\n            continue;\n        }\n        long long x = 0, y = 0;\n        long long g = extgcd(a, b, x, y);\n        cout << x << \" \" << y << \" \" << g << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "4 6\n17 17\n100 35\n",
+        "output": "-1 1 2\n0 1 17\n-1 3 5\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "4 6\n17 17\n100 35\n",
+        "output": "-1 1 2\n0 1 17\n-1 3 5\n",
+        "is_sample": true
+      },
+      {
+        "input": "1 1\n12 18\n240 46\n",
+        "output": "0 1 1\n-1 1 6\n-9 47 2\n",
+        "is_sample": false
+      },
+      {
+        "input": "101 103\n0 7\n7 0\n",
+        "output": "51 -50 1\n0 1 7\n1 0 7\n",
+        "is_sample": false
+      },
+      {
+        "input": "1000000000 999999999\n12345 67890\n",
+        "output": "1 -1 1\n11 -2 15\n",
+        "is_sample": false
+      },
+      {
+        "input": "99 33\n56 15\n252 105\n",
+        "output": "0 1 33\n-4 15 1\n-2 5 21\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "CPE26H7",
+    "uva": "UVa 10712",
+    "series": "CPE26H",
+    "title": "Count the Numbers（數位 DP 與 KMP 自動機）",
+    "difficulty": "挑戰",
+    "stars": 3,
+    "stage": 3,
+    "unit_id": "unit10",
+    "tags": [
+      "數位 DP",
+      "KMP",
+      "字串自動機",
+      "記憶化"
+    ],
+    "time_complexity": "O(10 × |N| × log B)",
+    "space_complexity": "O(|N| × log B)",
+    "time_limit_sec": 2,
+    "visualizer": "digitDpViz",
+    "statement": "給定非負整數區間 `[A, B]`（最大可達 `2 × 10^9`）與一個目標數字 `N`（`0 ~ 9999`），計算區間內有多少個整數的**十進位字串包含 `N` 作為連續子字串**。",
+    "input_spec": "多行測資，每行三個整數 `A B N`，以 `-1 -1 -1` 結束。",
+    "output_spec": "每行輸出符合條件的整數個數。",
+    "syntax_tools": [
+      {
+        "code": "countUpTo(B) - countUpTo(A - 1)",
+        "desc": "區間計數前綴和轉換"
+      },
+      {
+        "code": "go[st][d]",
+        "desc": "KMP 狀態轉移表：目前匹配長度 + 新數字 d"
+      }
+    ],
+    "algorithm_guide": "1. 因為 `B` 高達 `2×10^9`，無法逐一檢查，改用 **前綴和 + 數位 DP（Digit DP）**！\n2. 把目標數字 `N` 建成 **KMP 自動機** `go[st][d]`（狀態 `st` 代表目前尾端已匹配 `N` 的前 `st` 位，`st == m` 表示已經成功出現過 `N`，之後永久停留在 `m`）。\n3. 用 `started` 處理前導零（前導零不送入自動機！但當 `x = 0` 且 `N = 0` 時記得特別計入 1）。",
+    "traps": [
+      "前導零不可送入 KMP 自動機，否則 `N = 0` 時所有數字都會被誤算成匹配！",
+      "`A = 0` 時 `countUpTo(A - 1)` 必須回傳 `0`。"
+    ],
+    "one_liner": "區間轉前綴和，以 KMP 自動機記錄匹配進度並配合 Digit DP 處理緊界與前導零。",
+    "hints": [
+      "先把題目拆成 countUpTo(B) - countUpTo(A - 1)。",
+      "狀態設計為 dp(pos, matchLen, tight, started)。",
+      "已匹配滿 m 位時，之後任何數字轉移都保持在狀態 m。"
+    ],
+    "starter_code": "#include <algorithm>\n#include <cstring>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\n// TODO: 建置 KMP 自動機與 Digit DP\nint main() {\n    long long A, B;\n    int N;\n    while (cin >> A >> B >> N) {\n        if (A == -1 && B == -1 && N == -1) break;\n        // TODO\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <algorithm>\n#include <cstring>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstring pat;\nint m;\nint go[6][10];\nvector<int> digits;\nlong long memo[12][6][2][2];\n\nvoid buildAutomaton(const string &p) {\n    pat = p;\n    m = (int)p.size();\n    vector<int> pi(m, 0);\n    for (int i = 1; i < m; ++i) {\n        int j = pi[i - 1];\n        while (j > 0 && p[i] != p[j]) j = pi[j - 1];\n        if (p[i] == p[j]) j++;\n        pi[i] = j;\n    }\n    for (int st = 0; st < m; ++st) {\n        for (int d = 0; d <= 9; ++d) {\n            int j = st;\n            char ch = char('0' + d);\n            while (j > 0 && ch != p[j]) j = pi[j - 1];\n            if (ch == p[j]) j++;\n            go[st][d] = j;\n        }\n    }\n    for (int d = 0; d <= 9; ++d) go[m][d] = m;\n}\n\nlong long dp(int pos, int st, bool tight, bool started) {\n    if (pos == (int)digits.size()) {\n        if (!started) return (pat == \"0\") ? 1 : 0;\n        return (st == m) ? 1 : 0;\n    }\n    long long &res = memo[pos][st][tight][started];\n    if (res != -1) return res;\n    res = 0;\n    int lim = tight ? digits[pos] : 9;\n    for (int d = 0; d <= lim; ++d) {\n        bool ntight = tight && (d == lim);\n        if (!started && d == 0) {\n            res += dp(pos + 1, 0, ntight, false);\n        } else {\n            int nst = go[st][d];\n            res += dp(pos + 1, nst, ntight, true);\n        }\n    }\n    return res;\n}\n\nlong long countUpTo(long long x) {\n    if (x < 0) return 0;\n    if (x == 0) return (pat == \"0\") ? 1 : 0;\n    digits.clear();\n    while (x > 0) {\n        digits.push_back((int)(x % 10));\n        x /= 10;\n    }\n    reverse(digits.begin(), digits.end());\n    memset(memo, -1, sizeof(memo));\n    return dp(0, 0, true, false);\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    long long A, B;\n    int N;\n    while (cin >> A >> B >> N) {\n        if (A == -1 && B == -1 && N == -1) break;\n        buildAutomaton(to_string(N));\n        cout << (countUpTo(B) - countUpTo(A - 1)) << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "0 100 5\n0 1000 12\n0 10 0\n-1 -1 -1\n",
+        "output": "19\n20\n2\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "0 100 5\n0 1000 12\n0 10 0\n-1 -1 -1\n",
+        "output": "19\n20\n2\n",
+        "is_sample": true
+      },
+      {
+        "input": "1 500 11\n100 999 0\n50 150 9\n-1 -1 -1\n",
+        "output": "14\n171\n19\n",
+        "is_sample": false
+      },
+      {
+        "input": "0 100000 123\n10000 20000 99\n0 1000000 777\n-1 -1 -1\n",
+        "output": "300\n280\n3700\n",
+        "is_sample": false
+      },
+      {
+        "input": "0 2000000000 1234\n123456 987654 55\n-1 -1 -1\n",
+        "output": "2199640\n41104\n",
+        "is_sample": false
+      },
+      {
+        "input": "0 9999 0\n123 123 123\n10 99 9\n-1 -1 -1\n",
+        "output": "2620\n1\n18\n",
+        "is_sample": false
+      }
+    ]
   }
 ]

@@ -58,9 +58,9 @@ internal static class Program
             {
                 int units = doc.RootElement.GetProperty("units").GetArrayLength();
                 Log($"Curriculum loaded: {units} units");
-                if (units != 9)
+                if (units != 11)
                 {
-                    Err($"Expected 9 units, got {units}");
+                    Err($"Expected 11 units, got {units}");
                     Flush();
                     return 1;
                 }
@@ -68,9 +68,9 @@ internal static class Program
 
             var problems = engine.GetProblems();
             Log($"Problems loaded: {problems.Count}");
-            if (problems.Count != 14)
+            if (problems.Count != 21)
             {
-                Err($"Expected 14 problems, got {problems.Count}");
+                Err($"Expected 21 problems, got {problems.Count}");
                 Flush();
                 return 2;
             }
@@ -112,7 +112,7 @@ internal static class Program
             Log($"JudgeMini test: {miniRes.Verdict} [{miniRes.Passed}/{miniRes.Total}]");
             if (miniRes.Verdict != "AC") { Flush(); return 11; }
 
-            Log("\nSELF-TEST PASSED: 14/14 AC, PE detection PASS, JudgeMini PASS!");
+            Log("\nSELF-TEST PASSED: 21/21 AC, PE detection PASS, JudgeMini PASS!");
             Flush();
             return 0;
         }

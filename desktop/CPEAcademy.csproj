@@ -8,7 +8,7 @@
     <AssemblyName>CPEAcademy</AssemblyName>
     <RootNamespace>CPEAcademy</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.3.1</Version>
+    <Version>1.3.2</Version>
     <Authors>Weijie0418subact</Authors>
     <Product>Amber CPE Academy</Product>
     <Description>琥珀書房・CPE C++ 演算法互動學院</Description>

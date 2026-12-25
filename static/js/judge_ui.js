@@ -42,6 +42,7 @@ window.JudgeUI = (() => {
               <button class="filter-tab active" data-f="ALL">全部 (${problems.length})</button>
               <button class="filter-tab" data-f="CPE26F">26F (${problems.filter((p) => p.series === "CPE26F").length})</button>
               <button class="filter-tab" data-f="CPE26D">26D (${problems.filter((p) => p.series === "CPE26D").length})</button>
+              <button class="filter-tab" data-f="CPE26H">26H (${problems.filter((p) => p.series === "CPE26H").length})</button>
             </div>
           </div>
           <div class="problem-items" id="jProblemItems"></div>
@@ -480,6 +481,8 @@ window.JudgeUI = (() => {
     if (fBtn) fBtn.textContent = `26F (${problems.filter((p) => p.series === "CPE26F").length})`;
     const dBtn = rootEl.querySelector('#jFilterTabs .filter-tab[data-f="CPE26D"]');
     if (dBtn) dBtn.textContent = `26D (${problems.filter((p) => p.series === "CPE26D").length})`;
+    const hBtn = rootEl.querySelector('#jFilterTabs .filter-tab[data-f="CPE26H"]');
+    if (hBtn) hBtn.textContent = `26H (${problems.filter((p) => p.series === "CPE26H").length})`;
     renderProblemList();
     if (currentId && problems.some((p) => p.id === currentId)) {
       const keepCode = editor ? editor.getValue() : null;

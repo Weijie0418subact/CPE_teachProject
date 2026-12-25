@@ -14,7 +14,10 @@ window.Visualizers = (() => {
     { key: "dijkstraGraphViz", title: "Dijkstra 點權轉邊權", tag: "CPE26F6" },
     { key: "quadtreeCanvasViz", title: "四元樹 32×32 畫布聯集", tag: "CPE26D6" },
     { key: "turtleDpViz", title: "疊烏龜倒序 0/1 背包 DP", tag: "CPE26F7" },
-    { key: "inclusionExclusionViz", title: "廣義錯排與排容原理", tag: "CPE26D7" }
+    { key: "inclusionExclusionViz", title: "廣義錯排與排容原理", tag: "CPE26D7" },
+    { key: "backtrack23Viz", title: "23 Out of 5 回溯搜尋樹", tag: "CPE26H4" },
+    { key: "extGcdViz", title: "擴展歐幾里得回推係數", tag: "CPE26H6" },
+    { key: "digitDpViz", title: "數位 DP 與 KMP 自動機", tag: "CPE26H7" }
   ];
 
   function el(tag, cls = "", text = "") {
@@ -1015,6 +1018,129 @@ window.Visualizers = (() => {
     });
   }
 
+  // 15. Backtracking 23 Out of 5 (CPE26H4)
+  function backtrack23Viz(container) {
+    return makePlayer(container, {
+      controlsHtml: `<span class="pill muted">範例：1 2 3 4 5 → 找 = 23</span>`,
+      buildSteps: () => {
+        const nums = [1, 2, 3, 4, 5];
+        const steps = [];
+        const used = [false, false, false, false, false];
+        const path = [];
+        let found = false;
+        function dfs(idx, cur, expr) {
+          if (found || steps.length > 24) return;
+          if (idx === 5) {
+            const ok = cur === 23;
+            steps.push({ used: [...used], path: [...path], expr, cur, ok, msg: ok ? `命中目標！${expr} = 23 → 立刻回傳 Possible！` : `葉節點 ${expr} = ${cur} ≠ 23 → 回溯還原 used[]` });
+            if (ok) found = true;
+            return;
+          }
+          for (let i = 0; i < 5; i++) {
+            if (used[i]) continue;
+            used[i] = true;
+            path.push(nums[i]);
+            if (steps.length < 18) steps.push({ used: [...used], path: [...path], expr, cur, ok: false, msg: `選取數字 ${nums[i]}（used[${i}]=true），準備嘗試 + / - / *` });
+            if (idx === 0) dfs(1, nums[i], `${nums[i]}`);
+            else {
+              dfs(idx + 1, cur + nums[i], `(${expr}+${nums[i]})`);
+              if (found) return;
+              dfs(idx + 1, cur * nums[i], `(${expr}*${nums[i]})`);
+              if (found) return;
+              dfs(idx + 1, cur - nums[i], `(${expr}-${nums[i]})`);
+            }
+            if (found) return;
+            path.pop();
+            used[i] = false;
+          }
+        }
+        dfs(0, 0, "");
+        return steps;
+      },
+      renderStep: (st, stage, caption) => {
+        const chips = [1, 2, 3, 4, 5].map((v, i) => `<span class="pill ${st.used[i] ? "amber" : "muted"}">${v}${st.used[i] ? " ✓" : ""}</span>`).join(" ");
+        stage.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${chips}</div>
+            <div class="mono" style="font-size:15px;padding:10px 14px;border-radius:10px;border:1px solid ${st.ok ? "var(--success)" : "var(--border)"};background:var(--bg-deep)">
+              ${st.expr || "（尚未選取）"} = <strong>${st.expr ? st.cur : "?"}</strong>
+            </div>
+          </div>`;
+        caption.textContent = st.msg;
+      }
+    });
+  }
+
+  // 16. Extended Euclidean Algorithm (CPE26H6)
+  function extGcdViz(container) {
+    return makePlayer(container, {
+      controlsHtml: `
+        <label class="mono">a=<input id="egA" type="number" class="text-input" value="240" min="1" style="width:76px" data-rebuild/></label>
+        <label class="mono">b=<input id="egB" type="number" class="text-input" value="46" min="1" style="width:76px" data-rebuild/></label>`,
+      buildSteps: (ctrl) => {
+        let a = Math.max(1, parseInt(ctrl.querySelector("#egA").value || "240", 10));
+        let b = Math.max(1, parseInt(ctrl.querySelector("#egB").value || "46", 10));
+        const chain = [];
+        let ca = a, cb = b;
+        while (cb !== 0) {
+          chain.push({ a: ca, b: cb, q: Math.floor(ca / cb), r: ca % cb });
+          const nr = ca % cb;
+          ca = cb; cb = nr;
+        }
+        chain.push({ a: ca, b: 0, q: 0, r: 0 });
+        const steps = [];
+        for (let i = 0; i < chain.length; i++) {
+          const row = chain[i];
+          steps.push({ phase: "down", chain, active: i, coefs: null, msg: row.b === 0 ? `抵達基底 b=0：gcd = ${row.a}，設 (x, y) = (1, 0) 開始回推！` : `遞迴向下：${row.a} = ${row.b} × ${row.q} + ${row.r}` });
+        }
+        let x = 1, y = 0;
+        const coefs = {};
+        coefs[chain.length - 1] = { x, y };
+        for (let i = chain.length - 2; i >= 0; i--) {
+          const row = chain[i];
+          const nx = y;
+          const ny = x - row.q * y;
+          x = nx; y = ny;
+          coefs[i] = { x, y };
+          steps.push({ phase: "up", chain, active: i, coefs: { ...coefs }, msg: `回推：x = y₁ = ${x}，y = x₁ - ${row.q}·y₁ = ${y}（驗證：${row.a}×(${x}) + ${row.b}×(${y}) = ${ca}）` });
+        }
+        return steps;
+      },
+      renderStep: (st, stage, caption) => {
+        const rows = st.chain.map((r, i) => {
+          const cf = st.coefs && st.coefs[i] ? `x=${st.coefs[i].x}, y=${st.coefs[i].y}` : "—";
+          return `<tr style="${i === st.active ? "background:rgba(245,158,11,0.16)" : ""}"><td>(${r.a}, ${r.b})</td><td>${r.b === 0 ? "基底" : `q=${r.q}, r=${r.r}`}</td><td class="mono">${cf}</td></tr>`;
+        }).join("");
+        stage.innerHTML = `<table class="dp-table" style="width:100%;max-width:540px"><thead><tr><th>(a, b)</th><th>除法</th><th>回推 (x, y)</th></tr></thead><tbody>${rows}</tbody></table>`;
+        caption.textContent = st.msg;
+      }
+    });
+  }
+
+  // 17. Digit DP + KMP Automaton (CPE26H7)
+  function digitDpViz(container) {
+    return makePlayer(container, {
+      controlsHtml: `<span class="pill muted">目標子字串 N = "12"，追蹤數字 3124</span>`,
+      buildSteps: () => [
+        { pos: -1, st: 0, dig: "", msg: "起始狀態 st = 0（尚未匹配 '12' 的任何前綴）。" },
+        { pos: 0, st: 0, dig: "3", msg: "填入 '3'：不符合 '1'，狀態維持 st = 0。" },
+        { pos: 1, st: 1, dig: "1", msg: "填入 '1'：匹配 '12' 的第 1 位，轉移到 st = 1！" },
+        { pos: 2, st: 2, dig: "2", msg: "填入 '2'：完成 '12' 匹配！抵達接受狀態 st = 2（已命中）。" },
+        { pos: 3, st: 2, dig: "4", msg: "填入 '4'：一旦 st == 2 就永久留在接受狀態，最終計入答案 +1！" }
+      ],
+      renderStep: (st, stage, caption) => {
+        const nodes = [0, 1, 2].map((s) => {
+          const active = st.st === s;
+          const label = s === 0 ? "st=0 (無)" : s === 1 ? "st=1 (\"1\")" : "st=2 (命中✓)";
+          return `<div class="pill ${active ? (s === 2 ? "ok" : "amber") : "muted"}" style="padding:10px 14px">${label}</div>`;
+        }).join(`<span style="color:var(--fg-dim)">→</span>`);
+        const digs = ["3", "1", "2", "4"].map((d, i) => `<span class="pill ${i === st.pos ? "amber" : "muted"}" style="min-width:34px;text-align:center">${d}</span>`).join(" ");
+        stage.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px;align-items:center"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center">${nodes}</div><div style="display:flex;gap:6px">${digs}</div></div>`;
+        caption.textContent = st.msg;
+      }
+    });
+  }
+
   const MAP = {
     cppTypesViz,
     arrayIndexViz,
@@ -1029,7 +1155,10 @@ window.Visualizers = (() => {
     dijkstraGraphViz,
     quadtreeCanvasViz,
     turtleDpViz,
-    inclusionExclusionViz
+    inclusionExclusionViz,
+    backtrack23Viz,
+    extGcdViz,
+    digitDpViz
   };
 
   function mount(key, container) {

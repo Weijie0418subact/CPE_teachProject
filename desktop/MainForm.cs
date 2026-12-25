@@ -21,7 +21,7 @@ public sealed class MainForm : Form
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-    private const string AppVersion = "1.3.1";
+    private const string AppVersion = "1.3.2";
     private readonly string _baseDir;
     private readonly JudgeEngine _engine;
     private readonly CloudSyncService _cloud;
@@ -102,7 +102,7 @@ public sealed class MainForm : Form
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = true;
 
-            string staticDir = Path.Combine(_baseDir, "static");
+            string staticDir = _contentUpdater.GetActiveStaticDir();
             core.SetVirtualHostNameToFolderMapping(
                 "academy.local",
                 staticDir,
@@ -152,6 +152,21 @@ public sealed class MainForm : Form
             {
                 string raw = _engine.GetCurriculumJson();
                 _webView.CoreWebView2.PostWebMessageAsJson($"{{\"id\":{id},\"ok\":true,\"data\":{raw}}}");
+                return;
+            }
+            if (action == "content_check_update")
+            {
+                bool force = payload.TryGetProperty("force", out var fr) && fr.ValueKind == JsonValueKind.True;
+                object res = await Task.Run(() => _contentUpdater.CheckAndApplyUpdate(force));
+                try { _webView.CoreWebView2.SetVirtualHostNameToFolderMapping("academy.local", _contentUpdater.GetActiveStaticDir(), CoreWebView2HostResourceAccessKind.Allow); } catch { }
+                _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, ok = true, data = res }));
+                return;
+            }
+            if (action == "content_reset_cache")
+            {
+                object res = await Task.Run(() => _contentUpdater.ResetCache());
+                try { _webView.CoreWebView2.SetVirtualHostNameToFolderMapping("academy.local", _contentUpdater.GetActiveStaticDir(), CoreWebView2HostResourceAccessKind.Allow); } catch { }
+                _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, ok = true, data = res }));
                 return;
             }
 

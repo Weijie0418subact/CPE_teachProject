@@ -1,11 +1,11 @@
 {
   "title": "Amber CPE Academy — 琥珀書房演算法互動學院",
-  "version": "1.0.0",
-  "total_units": 9,
-  "total_nodes": 34,
-  "total_lessons": 20,
-  "total_bosses": 14,
-  "total_mini_labs": 20,
+  "version": "1.3.2",
+  "total_units": 11,
+  "total_nodes": 44,
+  "total_lessons": 23,
+  "total_bosses": 21,
+  "total_mini_labs": 23,
   "units": [
     {
       "id": "unit0",
@@ -911,6 +911,24 @@
           "subtitle": "std::queue FIFO 模擬與 N=1 格式陷阱",
           "xp": 110,
           "est_min": 10
+        },
+        {
+          "id": "u2_b4",
+          "type": "boss",
+          "problem_id": "CPE26H1",
+          "title": "Boss：CPE26H1 2 the 9s",
+          "subtitle": "大數數位和與 9-degree 遞迴",
+          "xp": 90,
+          "est_min": 8
+        },
+        {
+          "id": "u2_b5",
+          "type": "boss",
+          "problem_id": "CPE26H2",
+          "title": "Boss：CPE26H2 Decode The Tape",
+          "subtitle": "打孔紙帶二進位轉 ASCII",
+          "xp": 90,
+          "est_min": 8
         }
       ]
     },
@@ -999,6 +1017,15 @@
           "subtitle": "窮舉假設檢定法與 struct 封裝",
           "xp": 120,
           "est_min": 12
+        },
+        {
+          "id": "u3_b2",
+          "type": "boss",
+          "problem_id": "CPE26H3",
+          "title": "Boss：CPE26H3 Maze Traversal",
+          "subtitle": "四方向狀態機迷宮模擬",
+          "xp": 100,
+          "est_min": 10
         }
       ]
     },
@@ -1662,6 +1689,261 @@
           "subtitle": "帕斯卡組合數、廣義錯排與排容模運算",
           "xp": 200,
           "est_min": 20
+        },
+        {
+          "id": "u8_b3",
+          "type": "boss",
+          "problem_id": "CPE26H5",
+          "title": "Boss：CPE26H5 Super Sale",
+          "subtitle": "多人獨立 0/1 背包 DP",
+          "xp": 130,
+          "est_min": 12
+        }
+      ]
+    },
+    {
+      "id": "unit9",
+      "index": 9,
+      "title": "回溯法與運算式搜尋（Backtracking & DFS）",
+      "subtitle": "掌握狀態選取與還原的黃金模板，暴力窮舉排列與運算子組合",
+      "badge": "STAGE 9・回溯搜尋",
+      "nodes": [
+        {
+          "id": "u9_l1",
+          "type": "lesson",
+          "title": "9.1 回溯法模板：選取 → 遞迴 → 還原",
+          "subtitle": "用 used[] 陣列安全走遍 5! × 3⁴ 種運算式",
+          "xp": 60,
+          "est_min": 7,
+          "visualizer": "backtrack23Viz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "什麼是回溯法（Backtracking）？",
+              "body": "當問題需要「從一組元素中選出排列或組合，並檢查是否滿足條件」時，**回溯法（DFS）**是最直覺的武器：\n1. **選擇（Choose）**：標記 `used[i] = true`。\n2. **探索（Explore）**：遞迴進入下一層 `dfs(idx + 1, ...)`。\n3. **還原（Unchoose）**：退出時把 `used[i] = false`，讓其他分支還能選到它！",
+              "visualizer": "backtrack23Viz",
+              "code_example": "bool dfs(int idx, int cur) {\n    if (idx == 5) return cur == 23;\n    for (int i = 0; i < 5; i++) {\n        if (used[i]) continue;\n        used[i] = true;\n        if (dfs(idx + 1, cur + a[i])) return true;\n        if (dfs(idx + 1, cur - a[i])) return true;\n        if (dfs(idx + 1, cur * a[i])) return true;\n        used[i] = false; // 關鍵：還原現場！\n    }\n    return false;\n}",
+              "key_points": [
+                "5 個數字的全排列只有 5! = 120 種，搭配 3^4 = 81 種運算子，總共才 9720 種狀態！",
+                "第一個數字必須在外層迴圈直接選定後呼叫 dfs(1, a[i])，不要從 dfs(0, 0) 開始。",
+                "一旦找到 true 就可以立即提早剪枝回傳（Early Return）。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "在 `23 Out of 5` 的回溯搜尋中，如果忘記寫 `used[i] = false;` 會發生什麼事？",
+              "options": [
+                "程式會無限遞迴",
+                "後面分支誤以為該數字仍被佔用，漏掉正確答案",
+                "結果會變兩倍",
+                "編譯錯誤"
+              ],
+              "answer": 1,
+              "explanation": "忘記還原現場會導致先前失敗分支標記過的數字永遠無法在其他排列中再次被選用！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊回溯搜尋「選擇 → 探索 → 還原」的關鍵三行：",
+              "template": "used[i] = {{0}};\nif (dfs(idx + 1, cur + a[i])) return true;\nused[i] = {{1}};",
+              "blanks": [
+                "true",
+                "false"
+              ],
+              "choices": [
+                "true",
+                "false",
+                "1",
+                "0"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：3 數相加是否等於目標",
+              "prompt": "輸入 3 個整數 `a b c` 與目標 `T`，判斷是否能透過由左至右的 `+`、`-`、`*`（保持原順序）湊出 `T`，輸出 `YES` 或 `NO`。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint a[3], T;\nbool dfs(int i, int cur) {\n    // TODO\n    return false;\n}\nint main() {\n    cin >> a[0] >> a[1] >> a[2] >> T;\n    cout << (dfs(1, a[0]) ? \"YES\\n\" : \"NO\\n\");\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint a[3], T;\nbool dfs(int i, int cur) {\n    if (i == 3) return cur == T;\n    return dfs(i + 1, cur + a[i]) || dfs(i + 1, cur - a[i]) || dfs(i + 1, cur * a[i]);\n}\nint main() {\n    cin >> a[0] >> a[1] >> a[2] >> T;\n    cout << (dfs(1, a[0]) ? \"YES\\n\" : \"NO\\n\");\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "2 3 4 20\n",
+                  "output": "YES\n"
+                },
+                {
+                  "input": "1 1 1 9\n",
+                  "output": "NO\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u9_b1",
+          "type": "boss",
+          "problem_id": "CPE26H4",
+          "title": "Boss：CPE26H4 23 Out of 5",
+          "subtitle": "排列 + 運算子回溯搜尋",
+          "xp": 130,
+          "est_min": 12
+        }
+      ]
+    },
+    {
+      "id": "unit10",
+      "index": 10,
+      "title": "進階數論與數位動態規劃（擴展 GCD & Digit DP）",
+      "subtitle": "從貝祖等式一路解鎖 2×10⁹ 大區間子字串計數的 KMP 數位 DP",
+      "badge": "STAGE 10・數論與數位 DP",
+      "nodes": [
+        {
+          "id": "u10_l1",
+          "type": "lesson",
+          "title": "10.1 擴展歐幾里得演算法（Extended GCD）",
+          "subtitle": "一次遞迴同時求出 gcd(a, b) 與 ax + by = g",
+          "xp": 65,
+          "est_min": 7,
+          "visualizer": "extGcdViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "從輾轉相除法回推貝祖係數",
+              "body": "經典 **gcd** 只回傳最大公因數 `g`；**擴展歐幾里得（extgcd）** 則利用回推公式同時求出整數 `x, y`，滿足 **`a·x + b·y = g`**：\n- 基底：`b = 0` 時，`x = 1, y = 0`，回傳 `a`。\n- 回推：若 `b·x₁ + (a % b)·y₁ = g`，展開 `a % b = a - ⌊a/b⌋·b` 得：\n  **`x = y₁`**, **`y = x₁ - (a / b) · y₁`**！",
+              "visualizer": "extGcdViz",
+              "code_example": "long long extgcd(long long a, long long b, long long &x, long long &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    long long x1, y1;\n    long long g = extgcd(b, a % b, x1, y1);\n    x = y1;\n    y = x1 - (a / b) * y1;\n    return g;\n}",
+              "key_points": [
+                "時間複雜度與一般 gcd 相同：O(log min(a, b))。",
+                "回傳係數必須使用傳參考 long long &x, long long &y。",
+                "這也是求「模反元素 (Modular Inverse)」的核心基礎。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "在 `extgcd` 遞迴回推公式中，已知 `x1, y1` 滿足 `b*x1 + (a%b)*y1 = g`，則新的 `x, y` 是？",
+              "options": [
+                "x = x1, y = y1",
+                "x = y1, y = x1 - (a / b) * y1",
+                "x = y1 - a, y = x1",
+                "x = a / b, y = b / a"
+              ],
+              "answer": 1,
+              "explanation": "將 a % b 寫成 a - (a / b) * b 並重新按 a、b 分組，即得 x = y1 與 y = x1 - (a / b) * y1。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊 `extgcd` 的回推公式：",
+              "template": "long long g = extgcd(b, a % b, x1, y1);\nx = {{0}};\ny = {{1}} - (a / b) * y1;",
+              "blanks": [
+                "y1",
+                "x1"
+              ],
+              "choices": [
+                "y1",
+                "x1",
+                "a",
+                "b"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：計算 gcd 並驗證貝祖等式",
+              "prompt": "讀入兩個正整數 `a b`，輸出 `g` 與 `a*x + b*y`（檢查是否等於 `g`），格式為 `g (a*x+b*y)`。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nlong long extgcd(long long a, long long b, long long &x, long long &y) {\n    // TODO\n    return 0;\n}\nint main() {\n    long long a, b, x, y;\n    cin >> a >> b;\n    long long g = extgcd(a, b, x, y);\n    cout << g << \" \" << (a * x + b * y) << \"\\n\";\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nlong long extgcd(long long a, long long b, long long &x, long long &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    long long x1, y1;\n    long long g = extgcd(b, a % b, x1, y1);\n    x = y1;\n    y = x1 - (a / b) * y1;\n    return g;\n}\nint main() {\n    long long a, b, x, y;\n    cin >> a >> b;\n    long long g = extgcd(a, b, x, y);\n    cout << g << \" \" << (a * x + b * y) << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "240 46\n",
+                  "output": "2 2\n"
+                },
+                {
+                  "input": "17 13\n",
+                  "output": "1 1\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u10_b1",
+          "type": "boss",
+          "problem_id": "CPE26H6",
+          "title": "Boss：CPE26H6 Euclid Problem",
+          "subtitle": "擴展歐幾里得求 ax + by = gcd",
+          "xp": 140,
+          "est_min": 12
+        },
+        {
+          "id": "u10_l2",
+          "type": "lesson",
+          "title": "10.2 數位 DP（Digit DP）+ KMP 匹配自動機",
+          "subtitle": "在 O(位數 × 狀態數) 內統計超大區間內含特定數字的個數",
+          "xp": 75,
+          "est_min": 9,
+          "visualizer": "digitDpViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "為什麼 B 高達 2×10⁹ 也能毫秒算完？",
+              "body": "若要統計 `[A, B]` 內出現子字串 `N` 的整數個數：\n1. **區間轉前綴和**：答案 = `countUpTo(B) - countUpTo(A - 1)`。\n2. **逐位構造（Digit DP）**：用 `pos`（目前位數）、`tight`（是否卡在上限 `B` 的前綴）、`started`（是否已出現非零數字，處理前導零）做記憶化。\n3. **匹配狀態 `st`**：預先用 KMP 建出 `go[st][d]` 轉移表；一旦 `st == |N|`，代表已經出現過目標字串，之後永久保持匹配！",
+              "visualizer": "digitDpViz",
+              "code_example": "// 狀態：dp(pos, st, tight, started)\nint lim = tight ? digits[pos] : 9;\nfor (int d = 0; d <= lim; ++d) {\n    bool nt = tight && (d == lim);\n    if (!started && d == 0) res += dp(pos + 1, 0, nt, false);\n    else res += dp(pos + 1, go[st][d], nt, true);\n}",
+              "key_points": [
+                "前導零 (!started && d == 0) 絕不能送入 KMP 自動機，否則找 N=0 會誤判！",
+                "只有 tight == false 的子狀態能跨不同上限共用，記憶化時把 tight 納入維度最安全。",
+                "當 x == 0 且 N == \"0\" 時，獨立回傳 1。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "在 Digit DP 中，`tight == true` 代表什麼意思？",
+              "options": [
+                "目前位數一定要填 9",
+                "前面填入的數字剛好都等於上界，這一位最多只能填 digits[pos]",
+                "已經找到目標子字串",
+                "出現了前導零"
+              ],
+              "answer": 1,
+              "explanation": "tight 代表「貼齊上界」，只要某一位填了小於 digits[pos] 的數字，後續所有位數就解除限制（tight = false），可自由填 0~9。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊將區間計數 `[A, B]` 轉成前綴和相減的寫法：",
+              "template": "long long ans = countUpTo({{0}}) - countUpTo({{1}});",
+              "blanks": [
+                "B",
+                "A - 1"
+              ],
+              "choices": [
+                "B",
+                "A - 1",
+                "A",
+                "B - 1"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：Digit DP 入門 — 統計含數字 7 的整數個數",
+              "prompt": "輸入非負整數 `n`（`0 ≤ n ≤ 10^9`），輸出 `0 ~ n` 之間**至少包含一個數字 `7`** 的整數個數。",
+              "starter_code": "#include <algorithm>\n#include <cstring>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> dig;\nlong long memo[12][2][2];\nlong long dp(int pos, int has7, int tight) {\n    // TODO\n    return 0;\n}\nint main() {\n    long long n; cin >> n;\n    // TODO\n    return 0;\n}\n",
+              "reference_code": "#include <algorithm>\n#include <cstring>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> dig;\nlong long memo[12][2][2];\nlong long dp(int pos, int has7, int tight) {\n    if (pos == (int)dig.size()) return has7;\n    long long &res = memo[pos][has7][tight];\n    if (res != -1) return res;\n    res = 0;\n    int lim = tight ? dig[pos] : 9;\n    for (int d = 0; d <= lim; ++d)\n        res += dp(pos + 1, has7 || (d == 7), tight && (d == lim));\n    return res;\n}\nint main() {\n    long long n; cin >> n;\n    if (n == 0) { cout << 0 << \"\\n\"; return 0; }\n    while (n > 0) { dig.push_back(n % 10); n /= 10; }\n    reverse(dig.begin(), dig.end());\n    memset(memo, -1, sizeof(memo));\n    cout << dp(0, 0, 1) << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "20\n",
+                  "output": "2\n"
+                },
+                {
+                  "input": "100\n",
+                  "output": "19\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u10_b2",
+          "type": "boss",
+          "problem_id": "CPE26H7",
+          "title": "Boss：CPE26H7 Count the Numbers",
+          "subtitle": "Digit DP + KMP 自動機計數",
+          "xp": 180,
+          "est_min": 18
         }
       ]
     }

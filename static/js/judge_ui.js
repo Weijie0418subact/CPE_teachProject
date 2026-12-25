@@ -200,6 +200,7 @@ window.JudgeUI = (() => {
   }
 
   function renderProblemList() {
+    if (!initialized || !rootEl) return;
     const itemsEl = rootEl.querySelector("#jProblemItems");
     if (!itemsEl) return;
     const solved = callbacks.getSolvedSet ? callbacks.getSolvedSet() : new Set();
@@ -461,7 +462,7 @@ window.JudgeUI = (() => {
   }
 
   function reloadCurrentEditor() {
-    if (initialized && currentDetail && !showingRef) {
+    if (initialized && rootEl && editor && currentDetail && !showingRef) {
       editor.setValue(getSavedCode(currentDetail.id, currentDetail.starter_code));
     }
   }

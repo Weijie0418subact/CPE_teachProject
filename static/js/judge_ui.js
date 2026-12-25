@@ -37,11 +37,11 @@ window.JudgeUI = (() => {
       <div class="judge-layout">
         <aside class="judge-list" id="jList">
           <div class="judge-list-header">
-            <div style="font-weight:700;font-size:13px">精選 14 題 CPE 實戰題庫</div>
+            <div id="jListTitle" style="font-weight:700;font-size:13px">精選 ${problems.length} 題 CPE 實戰題庫</div>
             <div class="filter-tabs" id="jFilterTabs">
-              <button class="filter-tab active" data-f="ALL">全部 (14)</button>
-              <button class="filter-tab" data-f="CPE26F">26F (7)</button>
-              <button class="filter-tab" data-f="CPE26D">26D (7)</button>
+              <button class="filter-tab active" data-f="ALL">全部 (${problems.length})</button>
+              <button class="filter-tab" data-f="CPE26F">26F (${problems.filter((p) => p.series === "CPE26F").length})</button>
+              <button class="filter-tab" data-f="CPE26D">26D (${problems.filter((p) => p.series === "CPE26D").length})</button>
             </div>
           </div>
           <div class="problem-items" id="jProblemItems"></div>
@@ -469,5 +469,26 @@ window.JudgeUI = (() => {
     if (initialized) await selectProblem(id);
   }
 
-  return { mount, openProblem, renderProblemList, reloadCurrentEditor };
+  async function updateProblems(newProblemList) {
+    problems = Array.isArray(newProblemList) ? newProblemList : [];
+    if (!initialized || !rootEl) return;
+    const titleEl = rootEl.querySelector("#jListTitle");
+    if (titleEl) titleEl.textContent = `精選 ${problems.length} 題 CPE 實戰題庫`;
+    const allBtn = rootEl.querySelector('#jFilterTabs .filter-tab[data-f="ALL"]');
+    if (allBtn) allBtn.textContent = `全部 (${problems.length})`;
+    const fBtn = rootEl.querySelector('#jFilterTabs .filter-tab[data-f="CPE26F"]');
+    if (fBtn) fBtn.textContent = `26F (${problems.filter((p) => p.series === "CPE26F").length})`;
+    const dBtn = rootEl.querySelector('#jFilterTabs .filter-tab[data-f="CPE26D"]');
+    if (dBtn) dBtn.textContent = `26D (${problems.filter((p) => p.series === "CPE26D").length})`;
+    renderProblemList();
+    if (currentId && problems.some((p) => p.id === currentId)) {
+      const keepCode = editor ? editor.getValue() : null;
+      await selectProblem(currentId);
+      if (keepCode !== null && !showingRef && editor) editor.setValue(keepCode);
+    } else if (problems.length > 0 && !currentId) {
+      await selectProblem(problems[0].id);
+    }
+  }
+
+  return { mount, openProblem, renderProblemList, reloadCurrentEditor, updateProblems };
 })();

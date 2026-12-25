@@ -21,9 +21,11 @@ public sealed class MainForm : Form
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
+    private const string AppVersion = "1.3.1";
     private readonly string _baseDir;
     private readonly JudgeEngine _engine;
     private readonly CloudSyncService _cloud;
+    private readonly ContentUpdateService _contentUpdater;
     private readonly WebView2 _webView;
     private readonly string _progressFile;
 
@@ -38,8 +40,9 @@ public sealed class MainForm : Form
         Directory.CreateDirectory(dataRoot);
         _progressFile = Path.Combine(dataRoot, "progress.json");
         _cloud = new CloudSyncService(dataRoot);
+        _contentUpdater = new ContentUpdateService(baseDir, dataRoot, AppVersion, _engine);
 
-        Text = "Amber CPE Academy — 琥珀書房・C++ 演算法互動學院 v1.3.0";
+        Text = $"Amber CPE Academy — 琥珀書房・C++ 演算法互動學院 v{AppVersion}";
         Width = 1400;
         Height = 880;
         MinimumSize = new Size(1024, 660);
@@ -106,7 +109,7 @@ public sealed class MainForm : Form
                 CoreWebView2HostResourceAccessKind.Allow);
 
             core.WebMessageReceived += OnWebMessageReceived;
-            _webView.Source = new Uri("https://academy.local/index.html?v=1.3.0");
+            _webView.Source = new Uri($"https://academy.local/index.html?v={AppVersion}");
         }
         catch (Exception ex)
         {
@@ -198,6 +201,10 @@ public sealed class MainForm : Form
             "cloud_disconnect" => _cloud.Disconnect(),
             "cloud_pull" => _cloud.Pull(),
             "cloud_push" => _cloud.Push(payload.TryGetProperty("content", out var cc) ? (cc.GetString() ?? "{}") : "{}"),
+            "content_status" => _contentUpdater.GetStatus(),
+            "content_check_update" => _contentUpdater.CheckAndApplyUpdate(
+                payload.TryGetProperty("force", out var fr) && fr.ValueKind == JsonValueKind.True),
+            "content_reset_cache" => _contentUpdater.ResetCache(),
             "open_url" => OpenExternalUrl(payload.TryGetProperty("url", out var u) ? (u.GetString() ?? "") : ""),
             _ => throw new InvalidOperationException($"未知的動作: {action}")
         };
